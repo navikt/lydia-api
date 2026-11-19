@@ -84,6 +84,7 @@ object MålFeil {
         feilmelding = "Kan bare endre mål for aktive samarbeid",
         httpStatusCode = HttpStatusCode.Conflict,
     )
+
     // TODO: skal slette denne når vi fjerner felles GET endepunktet for mål
     val `feil ved henting av mål` = Feil(
         feilmelding = "Klarte ikke å hente målene for samarbeidet",

@@ -70,7 +70,8 @@ class MålTest {
         .authentication().bearer(token)
         .jsonBody(Json.encodeToString(samarbeidsmål))
         .tilSingelRespons<MålDto>()
-//TODO: slette denne når vi har innført for splittelse
+
+    // TODO: slette denne når vi har innført for splittelse
     private fun IASakDto.hentMål(
         token: String = authContainerHelper.saksbehandler1.token,
         samarbeid: IASamarbeidDto = samarbeid(),

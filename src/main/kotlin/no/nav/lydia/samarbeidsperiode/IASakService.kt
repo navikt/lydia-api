@@ -127,7 +127,8 @@ class IASakService(
             when (it.second) {
                 Spørreundersøkelse.Status.AVSLUTTET,
                 Spørreundersøkelse.Status.SLETTET,
-                -> {}
+                -> {
+                }
 
                 else -> {
                     årsaker.add(

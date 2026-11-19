@@ -67,7 +67,7 @@ class TestContainerHelper {
                     .plus(postgresContainerHelper.envVars())
                     .plus(wiremockContainerHelper.envVars()),
             )
-            //TODO: sjekk ADC_TOKEN for om vi trenger hardkodet mock
+            // TODO: sjekk ADC_TOKEN for om vi trenger hardkodet mock
             .withCopyToContainer(
                 Transferable.of(wiremockContainerHelper.geminiAdc()),
                 WiremockContainerHelper.GEMINI_ADC_STI,
