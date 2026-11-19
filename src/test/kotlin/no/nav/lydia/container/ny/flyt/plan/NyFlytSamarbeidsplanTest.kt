@@ -355,7 +355,6 @@ class NyFlytSamarbeidsplanTest {
         val samarbeid = førsteSakMedPlan.opprettSamarbeid()
         samarbeid.opprettSamarbeidsplan(orgnr = førsteSakMedPlan.orgnr, planMal = hentPlanMal())
 
-
         val annenSakMedPlan = vurderVirksomhet()
         annenSakMedPlan.leggTilFolger(authContainerHelper.saksbehandler1.token)
         val annetSamarbeid = annenSakMedPlan.opprettSamarbeid()
@@ -363,7 +362,7 @@ class NyFlytSamarbeidsplanTest {
 
         shouldFailWithMessage("HTTP 400 Bad Request: Ugyldig saksnummer") {
             applikasjon.performDelete(
-                "$NY_FLYT_API_PATH/virksomhet/${annenSakMedPlan.orgnr}/samarbeidsperiode/${førsteSakMedPlan.saksnummer}/samarbeid/${annetSamarbeid.id}/plan/${andrePlan.id}"
+                "$NY_FLYT_API_PATH/virksomhet/${annenSakMedPlan.orgnr}/samarbeidsperiode/${førsteSakMedPlan.saksnummer}/samarbeid/${annetSamarbeid.id}/plan/${andrePlan.id}",
             )
                 .authentication().bearer(authContainerHelper.saksbehandler1.token)
                 .tilSingelRespons<IASamarbeidDto>()
