@@ -66,7 +66,7 @@ class PersonopplysningssjekkApiTest {
         )
     }
 
-    //kall mot api, men så går azure kallet til wiremock
+    //kall mot api, men så går KI-kallet til wiremock
     @Test
     fun `skal flagge tekst når KI finner personopplysninger som regex ikke fanger`() {
         val respons = sjekk("Ola har depresjon som fører til sykefravær").tilSingelRespons<PersonopplysningssjekkResultatDto>()
@@ -94,7 +94,7 @@ class PersonopplysningssjekkApiTest {
     }
 
     @Test
-    fun `skal flagge tekst når Azure sitt innholdsfilter slår til`() {
+    fun `skal flagge tekst når innholdsfilteret til KI slår til`() {
         val respons = sjekk("KI_INNHOLDSFILTER").tilSingelRespons<PersonopplysningssjekkResultatDto>()
 
         respons.statuskode() shouldBe HttpStatusCode.OK.value

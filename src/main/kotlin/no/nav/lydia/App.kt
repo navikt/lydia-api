@@ -72,7 +72,9 @@ import no.nav.lydia.integrasjoner.salesforce.aktiviteter.SalesforceAktivitetServ
 import no.nav.lydia.integrasjoner.salesforce.http.SalesforceClient
 import no.nav.lydia.integrasjoner.ssb.NæringsDownloader
 import no.nav.lydia.integrasjoner.ssb.NæringsRepository
-import no.nav.lydia.ki.AzureOpenAiKlient
+import no.nav.lydia.ki.PersonvernVurderer
+import no.nav.lydia.ki.gcp.AdcTokenProvider
+import no.nav.lydia.ki.gcp.GeminiKlient
 import no.nav.lydia.personopplysninger.Personopplysningssjekk
 import no.nav.lydia.kartlegging.FullførtBehovsvurderingProdusent
 import no.nav.lydia.kartlegging.SpørreundersøkelseBigqueryEksporterer
@@ -712,13 +714,15 @@ private fun Application.lydiaRestApi(
                 featureToggleEnvironment = featureToggleEnvironment,
                 azureService = azureService,
             )
-            naisEnv.integrasjoner.azureOpenAi?.let { azureOpenAi ->
+            naisEnv.integrasjoner.gemini?.let { gemini ->
                 personopplysningssjekk(
                     adGrupper = naisEnv.security.adGrupper,
                     iaSakService = iaSakService,
                     iaTeamService = iaTeamService,
                     personopplysningssjekk = Personopplysningssjekk(
-                        azureOpenAiKlient = AzureOpenAiKlient(config = azureOpenAi),
+                        personvernVurderer = PersonvernVurderer(
+                            geminiKlient = GeminiKlient(config = gemini, tokenProvider = AdcTokenProvider()),
+                        ),
                     ),
                 )
             }

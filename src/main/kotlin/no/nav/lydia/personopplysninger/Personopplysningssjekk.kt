@@ -6,7 +6,7 @@ import arrow.core.right
 import io.ktor.http.HttpStatusCode
 import kotlinx.serialization.Serializable
 import no.nav.lydia.felles.Feil
-import no.nav.lydia.ki.AzureOpenAiKlient
+import no.nav.lydia.ki.PersonvernVurderer
 
 const val MAKS_ANTALL_TEGN_I_PERSONOPPLYSNINGSSJEKK = 250
 
@@ -33,7 +33,7 @@ object PersonopplysningssjekkFeil {
 }
 
 class Personopplysningssjekk(
-    private val azureOpenAiKlient: AzureOpenAiKlient,
+    private val personvernVurderer: PersonvernVurderer,
 ) {
     suspend fun sjekk(tekst: String): Either<Feil, PersonopplysningssjekkResultatDto> {
         if (tekst.length > MAKS_ANTALL_TEGN_I_PERSONOPPLYSNINGSSJEKK) {
@@ -55,7 +55,7 @@ class Personopplysningssjekk(
             ).right()
         }
 
-        return azureOpenAiKlient.vurderPersonvern(filtrertTekst).map { vurdering ->
+        return personvernVurderer.vurderPersonvern(filtrertTekst).map { vurdering ->
             PersonopplysningssjekkResultatDto(
                 kanInneholdePersonopplysninger = vurdering.personvernflagget || inneholderTall || inneholderEpost,
                 inneholderTall = inneholderTall,
