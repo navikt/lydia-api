@@ -57,10 +57,10 @@ class Personopplysningssjekk(
 
         return personvernVurderer.vurderPersonvern(filtrertTekst).map { vurdering ->
             PersonopplysningssjekkResultatDto(
-                kanInneholdePersonopplysninger = vurdering.personvernflagget || inneholderTall || inneholderEpost,
+                kanInneholdePersonopplysninger = vurdering.erFlagget || inneholderTall || inneholderEpost,
                 inneholderTall = inneholderTall,
                 inneholderEpost = inneholderEpost,
-                kiFlagget = vurdering.personvernflagget,
+                kiFlagget = vurdering.erFlagget,
             )
         }
     }

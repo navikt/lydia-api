@@ -66,6 +66,25 @@
       "request": {
         "method": "POST",
         "urlPath": "/v1/projects/test-project/locations/eu/publishers/google/models/test-model:generateContent",
+        "bodyPatterns": [{ "contains": "KI_SAFETY" }]
+      },
+      "response": {
+        "status": 200,
+        "headers": { "Content-Type": "application/json" },
+        "jsonBody": {
+          "candidates": [
+            {
+              "finishReason": "SAFETY"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "priority": 1,
+      "request": {
+        "method": "POST",
+        "urlPath": "/v1/projects/test-project/locations/eu/publishers/google/models/test-model:generateContent",
         "bodyPatterns": [{ "contains": "KI_FEIL_429" }]
       },
       "response": {

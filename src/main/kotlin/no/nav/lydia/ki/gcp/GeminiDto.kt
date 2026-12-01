@@ -3,8 +3,6 @@ package no.nav.lydia.ki.gcp
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonObject
 
-//TODO Burde vi bruke @SerialName for norske navn?
-
 @Serializable
 internal data class Del(
     val text: String? = null,

@@ -20,7 +20,7 @@ class PersonvernVurderer(
             .flatMap { resultat ->
                 when (resultat) {
                     is GeminiResultat.Svar -> tilPersonvernvurdering(resultat.tekst)
-                    is GeminiResultat.Blokkert -> blokkertVurdering(resultat.årsak).right()
+                    is GeminiResultat.Blokkert -> vurderingAvStoppetTekst(resultat).right()
                 }
             }
 
@@ -38,14 +38,13 @@ class PersonvernVurderer(
             .catch { Json.decodeFromString<Personvernvurdering>(tekst) }
             .mapLeft { KiFeil.`ugyldig svar fra KI` }
 
-    // Lukket ved feil: tekst som Google stopper, regnes som flagget, slik innholdsfilteret i Azure gjør i dag
-    // TODO: burde kanskje være eget flagg for når innholdsfilter stopper det. Altså burde ikke sette personvernvurdering til true, men heller at det har blitt stoppet av innholdsfilter.
-    private fun blokkertVurdering(årsak: String) =
+    // Bare sensitive personopplysninger er et personvernproblem, andre stopp er innholdsfilter. Personvernvurdering.erFlagget lukker begge ved feil.
+    private fun vurderingAvStoppetTekst(stoppet: GeminiResultat.Blokkert) =
         Personvernvurdering(
             identifiserbarEnkeltperson = false,
             helseopplysningOmEnkeltperson = false,
-            personvernflagget = true,
-            begrunnelse = "Teksten ble stoppet av KI-leverandøren ($årsak). Den kan derfor ikke vurderes av KI.",
+            personvernflagget = stoppet.erSensitivPersonopplysning,
+            begrunnelse = "Teksten ble stoppet av KI-leverandøren (${stoppet.årsak}). Den kan derfor ikke vurderes av KI.",
             stoppetAvInnholdsfilter = true,
         )
 }

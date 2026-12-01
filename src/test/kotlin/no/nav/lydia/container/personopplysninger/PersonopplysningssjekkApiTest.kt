@@ -103,6 +103,15 @@ class PersonopplysningssjekkApiTest {
     }
 
     @Test
+    fun `skal flagge tekst når KI stopper den av sikkerhetsfilter`() {
+        val respons = sjekk("KI_SAFETY").tilSingelRespons<PersonopplysningssjekkResultatDto>()
+
+        respons.statuskode() shouldBe HttpStatusCode.OK.value
+        respons.third.get().kanInneholdePersonopplysninger shouldBe true
+        respons.third.get().kiFlagget shouldBe true
+    }
+
+    @Test
     fun `skal gi feil når KI svarer med serverfeil`() {
         sjekk("KI_FEIL_500").responseString()
             .statuskode() shouldBe HttpStatusCode.InternalServerError.value

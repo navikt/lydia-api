@@ -14,7 +14,10 @@ data class Personvernvurdering(
     val begrunnelse: String,
     // Ikke en del av schemaet, så modellen setter den aldri. Settes av klienten når Azure sitt innholdsfilter stopper teksten.
     val stoppetAvInnholdsfilter: Boolean = false,
-)
+) {
+    val erFlagget: Boolean
+        get() = personvernflagget || stoppetAvInnholdsfilter
+}
 
 //TODO: Diskuter om dette er dataen vi skal lagre, og undersøk om det finnes noe bedre måte å gjøre dette på
 // Strict json_schema krever at alle felter står i "required" og "additionalProperties": false

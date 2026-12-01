@@ -31,6 +31,7 @@ sealed interface GeminiResultat {
 
     data class Blokkert(
         val årsak: String,
+        val erSensitivPersonopplysning: Boolean,
     ) : GeminiResultat
 }
 
@@ -40,12 +41,12 @@ class GeminiKlient(
 ) {
     companion object {
         private const val TIMEOUT_MS = 30_000L
-        //TODO: sjekk MAKS_TOKENS
         private const val MAKS_TOKENS = 4000
-        //TODO: Reasoning nivå, teste ulike
-        private const val TENKENIVÅ = "LOW"
+        private const val TENKENIVÅ = "MEDIUM"
 
-        private val BLOKKERT = setOf("SAFETY", "BLOCKLIST", "PROHIBITED_CONTENT", "SPII")
+        private const val SPII = "SPII"
+
+        private val BLOKKERT = setOf("SAFETY", "BLOCKLIST", "PROHIBITED_CONTENT", SPII)
     }
 
     //Definiere hva som skal logges
@@ -120,7 +121,9 @@ class GeminiKlient(
 
     
     private fun GeminiSvar.tilResultat(): Either<Feil, GeminiResultat> {
-        promptFeedback?.blockReason?.let { return GeminiResultat.Blokkert(årsak = it).right() }
+        promptFeedback?.blockReason?.let {
+            return GeminiResultat.Blokkert(årsak = it, erSensitivPersonopplysning = false).right()
+        }
 
         val kandidat = candidates.firstOrNull() ?: return KiFeil.`ugyldig svar fra KI`.left()
 
@@ -135,7 +138,7 @@ class GeminiKlient(
                     ?: KiFeil.`ugyldig svar fra KI`.left()
 
             in BLOKKERT ->
-                finishReason?.let { GeminiResultat.Blokkert(årsak = it).right() }
+                finishReason?.let { GeminiResultat.Blokkert(årsak = it, erSensitivPersonopplysning = it == SPII).right() }
                     ?: KiFeil.`ugyldig svar fra KI`.left()
 
             // MAX_TOKENS og ukjente verdier
