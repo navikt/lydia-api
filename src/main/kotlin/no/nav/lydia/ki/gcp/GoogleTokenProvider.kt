@@ -13,8 +13,9 @@ class AdcTokenProvider : GoogleTokenProvider {
         private const val CLOUD_PLATFORM_SCOPE = "https://www.googleapis.com/auth/cloud-platform"
     }
 
-    private val credentials =
+    private val credentials by lazy {
         GoogleCredentials.getApplicationDefault().createScoped(CLOUD_PLATFORM_SCOPE)
+    }
 
     override suspend fun hentToken(): String =
         withContext(Dispatchers.IO) {
