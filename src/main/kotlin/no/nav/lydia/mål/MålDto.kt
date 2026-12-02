@@ -8,7 +8,7 @@ import kotlinx.datetime.LocalDate
 import kotlinx.serialization.Serializable
 import no.nav.lydia.felles.Feil
 
-const val MAKS_ANTALL_TEGN_I_SAMARBEIDSMÅL = 250
+const val MAKS_ANTALL_TEGN_I_SAMARBEIDSMÅL = 140
 const val MAKS_PROSENT = 100.0
 const val MAKS_TAPTE_DAGSVERK = 99_999_999.99
 const val MAKS_ANTALL_DESIMALER = 2

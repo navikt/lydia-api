@@ -8,7 +8,7 @@ import kotlinx.serialization.Serializable
 import no.nav.lydia.felles.Feil
 import no.nav.lydia.ki.AzureOpenAiKlient
 
-const val MAKS_ANTALL_TEGN_I_PERSONOPPLYSNINGSSJEKK = 250
+const val MAKS_ANTALL_TEGN_I_PERSONOPPLYSNINGSSJEKK = 140
 
 @Serializable
 data class PersonopplysningssjekkDto(

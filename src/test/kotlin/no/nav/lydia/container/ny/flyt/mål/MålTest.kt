@@ -20,6 +20,7 @@ import no.nav.lydia.helper.TestContainerHelper.Companion.postgresContainerHelper
 import no.nav.lydia.helper.hentAlleSamarbeid
 import no.nav.lydia.helper.statuskode
 import no.nav.lydia.helper.tilSingelRespons
+import no.nav.lydia.mål.MAKS_ANTALL_TEGN_I_SAMARBEIDSMÅL
 import no.nav.lydia.mål.MålDto
 import no.nav.lydia.mål.SamarbeidsmålDto
 import no.nav.lydia.mål.SykefraværsmålDto
@@ -242,7 +243,7 @@ class MålTest {
             MålDto(emptyList(), listOf(SamarbeidsmålDto(mål = "   "))),
         ).statuskode() shouldBe HttpStatusCode.BadRequest.value
         sak.lagreMål(
-            MålDto(emptyList(), listOf(SamarbeidsmålDto(mål = "a".repeat(251)))),
+            MålDto(emptyList(), listOf(SamarbeidsmålDto(mål = "a".repeat(MAKS_ANTALL_TEGN_I_SAMARBEIDSMÅL + 1)))),
         ).statuskode() shouldBe HttpStatusCode.BadRequest.value
         sak.lagreMål(
             MålDto(emptyList(), listOf(SamarbeidsmålDto(id = Int.MAX_VALUE, mål = "Ukjent"))),
