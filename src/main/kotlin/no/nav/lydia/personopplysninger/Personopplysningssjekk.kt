@@ -7,6 +7,7 @@ import io.ktor.http.HttpStatusCode
 import kotlinx.serialization.Serializable
 import no.nav.lydia.felles.Feil
 import no.nav.lydia.ki.PersonvernVurderer
+import no.nav.lydia.ki.Personvernvurdering
 
 const val MAKS_ANTALL_TEGN_I_PERSONOPPLYSNINGSSJEKK = 250
 
@@ -16,12 +17,19 @@ data class PersonopplysningssjekkDto(
 )
 
 @Serializable
+enum class KiStatus {
+    FLAGGET,
+    IKKE_FLAGGET,
+    STOPPET_AV_INNHOLDSFILTER,
+    IKKE_VURDERT_AV_KI,
+}
+
+@Serializable
 data class PersonopplysningssjekkResultatDto(
     val kanInneholdePersonopplysninger: Boolean,
     val inneholderTall: Boolean,
     val inneholderEpost: Boolean,
-    // null betyr at KI ikke ble kalt, fordi teksten var tom etter filtrering, burde man ha null?
-    val kiFlagget: Boolean?,
+    val kiStatus: KiStatus,
 )
 
 object PersonopplysningssjekkFeil {
@@ -46,22 +54,27 @@ class Personopplysningssjekk(
 
         if (filtrertTekst.isBlank()) {
             return PersonopplysningssjekkResultatDto(
-                kanInneholdePersonopplysninger = true,
+                kanInneholdePersonopplysninger = inneholderTall || inneholderEpost,
                 inneholderTall = inneholderTall,
                 inneholderEpost = inneholderEpost,
-                //TODO: burde dette være null? sender ikke til KI fordi det er ingenting i fritekstfeltet
-                //TODO: burde kanskje bare settes til false, slik at vi kan ha Boolean men kan være misvisende
-                kiFlagget = null,
+                kiStatus = KiStatus.IKKE_VURDERT_AV_KI,
             ).right()
         }
 
         return personvernVurderer.vurderPersonvern(filtrertTekst).map { vurdering ->
             PersonopplysningssjekkResultatDto(
-                kanInneholdePersonopplysninger = vurdering.erFlagget || inneholderTall || inneholderEpost,
+                kanInneholdePersonopplysninger = vurdering.erFlagget() || inneholderTall || inneholderEpost,
                 inneholderTall = inneholderTall,
                 inneholderEpost = inneholderEpost,
-                kiFlagget = vurdering.erFlagget,
+                kiStatus = vurdering.tilKiStatus(),
             )
         }
     }
+
+    private fun Personvernvurdering.tilKiStatus() =
+        when {
+            personvernflagget -> KiStatus.FLAGGET
+            stoppetAvInnholdsfilter -> KiStatus.STOPPET_AV_INNHOLDSFILTER
+            else -> KiStatus.IKKE_FLAGGET
+        }
 }

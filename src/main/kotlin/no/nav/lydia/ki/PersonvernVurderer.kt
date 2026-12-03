@@ -38,7 +38,7 @@ class PersonvernVurderer(
             .catch { Json.decodeFromString<Personvernvurdering>(tekst) }
             .mapLeft { KiFeil.`ugyldig svar fra KI` }
 
-    // Bare sensitive personopplysninger er et personvernproblem, andre stopp er innholdsfilter. Personvernvurdering.erFlagget lukker begge ved feil.
+    // Bare sensitive personopplysninger er et personvernproblem, andre stopp er innholdsfilter.
     private fun vurderingAvStoppetTekst(stoppet: GeminiResultat.Blokkert) =
         Personvernvurdering(
             identifiserbarEnkeltperson = false,

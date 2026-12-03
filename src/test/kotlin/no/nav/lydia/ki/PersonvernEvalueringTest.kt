@@ -94,7 +94,7 @@ class PersonvernEvalueringTest {
                     Resultat(
                         forventet = forventet,
                         tekst = tekst,
-                        faktisk = it.erFlagget,
+                        faktisk = it.erFlagget(),
                         innholdsfiltrert = it.stoppetAvInnholdsfilter,
                         begrunnelse = it.begrunnelse,
                         feil = null,
