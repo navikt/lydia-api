@@ -20,6 +20,7 @@ import org.testcontainers.containers.Network
 import org.testcontainers.containers.output.Slf4jLogConsumer
 import org.testcontainers.containers.wait.strategy.HttpWaitStrategy
 import org.testcontainers.images.builder.ImageFromDockerfile
+import org.testcontainers.images.builder.Transferable
 import kotlin.io.path.Path
 import kotlin.time.Duration.Companion.seconds
 
@@ -65,6 +66,11 @@ class TestContainerHelper {
                     .plus(kafkaContainerHelper.envVars())
                     .plus(postgresContainerHelper.envVars())
                     .plus(wiremockContainerHelper.envVars()),
+            )
+            //TODO: sjekk ADC_TOKEN for om vi trenger hardkodet mock
+            .withCopyToContainer(
+                Transferable.of(wiremockContainerHelper.geminiAdc()),
+                WiremockContainerHelper.GEMINI_ADC_STI,
             )
             .apply { start() }
 

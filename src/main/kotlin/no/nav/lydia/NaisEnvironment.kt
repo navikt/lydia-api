@@ -146,12 +146,23 @@ class Salesforce(
     val securityToken: String = getEnvVar("SALESFORCE_SECURITY_TOKEN"),
 )
 
-class AzureOpenAi(
-    val endpoint: String = getEnvVar("AZURE_OPENAI_ENDPOINT"),
-    val apiKey: String = getEnvVar("AZURE_OPENAI_API_KEY"),
-    val deployment: String = getEnvVar("AZURE_OPENAI_DEPLOYMENT"),
+class Gemini(
+    val endpoint: String = getEnvVar("GEMINI_ENDPOINT"),
+    val project: String = getEnvVar("GEMINI_PROJECT"),
+    val location: String = getEnvVar("GEMINI_LOCATION"),
+    val model: String = getEnvVar("GEMINI_MODEL"),
 ) {
-    override fun toString() = "AzureOpenAi(endpoint='$endpoint', deployment='$deployment')"
+    companion object {
+        val TILLATTE_LOCATIONS = setOf("eu", "europe-north1")
+    }
+
+    init {
+        require(location in TILLATTE_LOCATIONS) {
+            "GEMINI_LOCATION '$location' er ikke tillatt. Tillatte verdier: $TILLATTE_LOCATIONS"
+        }
+    }
+
+    override fun toString() = "Gemini(endpoint='$endpoint', project='$project', location='$location', model='$model')"
 }
 
 class Integrasjoner(
@@ -160,7 +171,7 @@ class Integrasjoner(
     val piaPdfgenUrl: String = getEnvVar("PIA_PDFGEN_URL"),
     val journalpostUrl: String = getEnvVar("JOURNALPOST_V1_URL"),
     val journalpostScope: String = getEnvVar("JOURNALPOST_SCOPE"),
-    val azureOpenAi: AzureOpenAi? = System.getenv("AZURE_OPENAI_ENDPOINT")?.let { AzureOpenAi() },
+    val gemini: Gemini? = System.getenv("GEMINI_PROJECT")?.let { Gemini() },
 )
 
 enum class Topic(

@@ -2,8 +2,10 @@ package no.nav.lydia.ki
 
 import arrow.core.Either
 import kotlinx.coroutines.runBlocking
-import no.nav.lydia.AzureOpenAi
+import no.nav.lydia.Gemini
 import no.nav.lydia.felles.Feil
+import no.nav.lydia.ki.gcp.AdcTokenProvider
+import no.nav.lydia.ki.gcp.GeminiKlient
 import no.nav.lydia.personopplysninger.PersondataFilter
 import java.io.File
 import kotlin.test.Ignore
@@ -11,16 +13,17 @@ import kotlin.test.Test
 
 //TODO:Gjennomgang av tester må fremdeles skje
 /**
- * Evaluerer personvernprompten mot ekte Azure OpenAI. Kjøres manuelt når prompt, modell eller parametre endres.
+ * Evaluerer personvernprompten mot ekte Gemini på Vertex AI. Kjøres manuelt når prompt, modell eller parametre endres.
  *
- * Fjern @Ignore lokalt og sett AZURE_OPENAI_ENDPOINT, AZURE_OPENAI_API_KEY og AZURE_OPENAI_DEPLOYMENT.
+ * Kjører mot dev (pia-dev-214a). Krever ADC lokalt: gcloud auth application-default login.
  * Bruk kun syntetiske tekster, aldri ekte personopplysninger.
  * Rapporten skrives til build/personvernEvalueringResultater.txt.
  */
 class PersonvernEvalueringTest {
     companion object {
-        private const val PAUSE_MELLOM_KALL_MS = 2_000L //prøver og unngå azure 429 rate limit
-        private const val PAUSE_VED_429_MS = 5_000L //venter lenger om vi faktisk får 429
+        private const val PAUSE_MELLOM_KALL_MS = 2_000L //prøver og unngå 429 rate limit
+        private const val PAUSE_FØR_NYTT_FORSØK_MS = 5_000L //venter lenger om vi faktisk får 429 eller 5xx
+        private val FEIL_SOM_PRØVES_PÅ_NYTT = setOf(KiFeil.`for mange forespørsler mot KI`, KiFeil.`kall mot KI feilet`)
         private const val MAKS_FORSØK = 3 //gi opp etter 3 forsøk
         //TODO:kanskje egen mappe for resultatene?
         private const val RAPPORTFIL = "build/personvernEvalueringResultater.txt"
@@ -69,14 +72,19 @@ class PersonvernEvalueringTest {
         val feil: Feil?,
     )
 
-    //TODO: finne ut hvordan de håndterer secrets offline for manuell testing
     @Ignore("Testen skal kun kjøres manuelt ved behov")
     @Test
     fun `evaluer personvernprompten mot ekte modell`() {
-        val klient = AzureOpenAiKlient(config = AzureOpenAi())
+        val config = Gemini(
+            endpoint = "https://aiplatform.eu.rep.googleapis.com",
+            project = "pia-dev-214a",
+            location = "eu",
+            model = "gemini-3.5-flash-lite",
+        )
+        val vurderer = PersonvernKiService(geminiKlient = GeminiKlient(config = config, tokenProvider = AdcTokenProvider()))
 
         val resultater = testtekster.map { (forventet, tekst) ->
-            val svar = vurderMedRetry(klient, PersondataFilter.filtrerUtPersonsensitiveData(tekst))
+            val svar = vurderMedRetry(vurderer, PersondataFilter.filtrerUtPersonsensitiveData(tekst))
             Thread.sleep(PAUSE_MELLOM_KALL_MS)
             svar.fold(
                 ifLeft = {
@@ -86,7 +94,7 @@ class PersonvernEvalueringTest {
                     Resultat(
                         forventet = forventet,
                         tekst = tekst,
-                        faktisk = it.personvernflagget,
+                        faktisk = it.erFlagget(),
                         innholdsfiltrert = it.stoppetAvInnholdsfilter,
                         begrunnelse = it.begrunnelse,
                         feil = null,
@@ -95,24 +103,27 @@ class PersonvernEvalueringTest {
             )
         }
 
-        skrivRapport(resultater)
+        skrivRapport(config, resultater)
     }
 
     private fun vurderMedRetry(
-        klient: AzureOpenAiKlient,
+        vurderer: PersonvernKiService,
         tekst: String,
     ): Either<Feil, Personvernvurdering> {
-        var svar = runBlocking { klient.vurderPersonvern(tekst) }
+        var svar = runBlocking { vurderer.vurderPersonvern(tekst) }
         var forsøk = 1
-        while (svar.leftOrNull() == KiFeil.`for mange forespørsler mot KI` && forsøk < MAKS_FORSØK) {
-            Thread.sleep(PAUSE_VED_429_MS)
-            svar = runBlocking { klient.vurderPersonvern(tekst) }
+        while (svar.leftOrNull() in FEIL_SOM_PRØVES_PÅ_NYTT && forsøk < MAKS_FORSØK) {
+            Thread.sleep(PAUSE_FØR_NYTT_FORSØK_MS)
+            svar = runBlocking { vurderer.vurderPersonvern(tekst) }
             forsøk++
         }
         return svar
     }
 
-    private fun skrivRapport(resultater: List<Resultat>) {
+    private fun skrivRapport(
+        config: Gemini,
+        resultater: List<Resultat>,
+    ) {
         val vurderte = resultater.filter { it.faktisk != null }
         val riktige = vurderte.filter { it.faktisk == it.forventet }
         val falskePositive = vurderte.filter { it.faktisk == true && !it.forventet }
@@ -124,7 +135,7 @@ class PersonvernEvalueringTest {
         val rapport = buildString {
             appendLine("Personvernevaluering")
             appendLine("Prompt: versjon ${PersonvernPrompt.VERSJONSNUMMER}, hash ${PersonvernPrompt.HASH}")
-            appendLine("API-versjon: ${AzureOpenAiKlient.API_VERSION}")
+            appendLine("Modell: ${config.model}, location: ${config.location}")
             appendLine()
             appendLine("Antall tekster: ${resultater.size}")
             appendLine("Vurdert: ${vurderte.size}, riktige: ${riktige.size}")

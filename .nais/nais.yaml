@@ -51,9 +51,6 @@ spec:
         - host: data.ssb.no
         - host: {{salesforceTokenHost}}
         - host: {{salesforceApiHost}}
-      {{#if azureOpenAiHost}}
-        - host: {{azureOpenAiHost}}
-      {{/if}}
     inbound:
       rules:
         - application: lydia-radgiver-frontend
@@ -98,9 +95,6 @@ spec:
     pool: {{kafkaPool}}
   envFrom:
     - secret: fia-salesforce
-  {{#if azureOpenAiHost}}
-    - secret: pia-azure-openai
-  {{/if}}
   env:
     - name: CONSUMER_LOOP_DELAY
       value: "1000"
@@ -123,10 +117,12 @@ spec:
     - name: JOURNALPOST_SCOPE
       value: {{journalpostOboScope}}
   {{#if geminiProject}}
+    - name: GEMINI_ENDPOINT
+      value: https://aiplatform.eu.rep.googleapis.com
     - name: GEMINI_PROJECT
       value: {{geminiProject}}
     - name: GEMINI_LOCATION
       value: eu
     - name: GEMINI_MODEL
-      value: gemini-3.8-flash
+      value: gemini-3.5-flash-lite
   {{/if}}
