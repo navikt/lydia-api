@@ -25,7 +25,7 @@ import no.nav.lydia.samarbeid.IASamarbeid
 import no.nav.lydia.samarbeid.IASamarbeidDto
 import no.nav.lydia.samarbeid.IASamarbeidFeil
 import no.nav.lydia.samarbeid.IASamarbeidService
-import no.nav.lydia.samarbeid.tilRespons
+import no.nav.lydia.samarbeid.tilMøte
 import no.nav.lydia.samarbeidsperiode.IASakError
 import no.nav.lydia.samarbeidsperiode.IASakService
 import no.nav.lydia.samarbeidsplan.PlanService
@@ -238,7 +238,7 @@ fun Route.nyFlytSamarbeid(
                 samarbeidId = samarbeidId,
             ).right()
         }
-            .map { call.respond(it.map(SalesforceAktivitet::tilRespons)) }
+            .map { call.respond(it.mapNotNull(SalesforceAktivitet::tilMøte)) }
             .mapLeft { call.sendFeil(it) }
     }
 }
