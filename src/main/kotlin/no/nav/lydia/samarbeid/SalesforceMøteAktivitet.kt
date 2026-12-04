@@ -1,11 +1,14 @@
 package no.nav.lydia.samarbeid
 
 import kotlinx.datetime.LocalDateTime
+import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toKotlinLocalDateTime
+import kotlinx.datetime.toLocalDateTime
 import kotlinx.serialization.Serializable
 import no.nav.lydia.integrasjoner.salesforce.aktiviteter.SalesforceAktivitet
 import no.nav.lydia.integrasjoner.salesforce.aktiviteter.SalesforceAktivitet.Companion.AktivitetsType
 import java.time.ZonedDateTime
+import kotlin.time.Clock
 
 @Serializable
 data class SalesforceMøteAktivitet(
@@ -15,7 +18,25 @@ data class SalesforceMøteAktivitet(
     val møteStart: LocalDateTime,
     val møteSlutt: LocalDateTime,
     val emne: String?,
+    val møteStatus: MøteStatus,
 )
+
+enum class MøteStatus {
+    PLANLAGT,
+    GJENNOMFØRT,
+    ;
+
+    companion object {
+        fun fraMøtetid(møteSlutt: ZonedDateTime): MøteStatus {
+            val now = ZonedDateTime.now(møteSlutt.zone)
+            return if (now <= møteSlutt) {
+                PLANLAGT
+            } else {
+                GJENNOMFØRT
+            }
+        }
+    }
+}
 
 private fun ZonedDateTime.toKotlinLocalDateTime() = toLocalDateTime().toKotlinLocalDateTime()
 
@@ -28,5 +49,6 @@ internal fun SalesforceAktivitet.tilMøte() =
             møteStart = møteStart!!.toKotlinLocalDateTime(),
             møteSlutt = møteSlutt!!.toKotlinLocalDateTime(),
             emne = emne,
+            møteStatus = MøteStatus.fraMøtetid(møteSlutt = møteSlutt),
         )
     }
