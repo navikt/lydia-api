@@ -32,7 +32,7 @@
                 "role": "model",
                 "parts": [
                   {
-                    "text": "{\"identifiserbarEnkeltperson\":true,\"helseopplysningOmEnkeltperson\":true,\"personvernflagget\":true,\"begrunnelse\":\"Teksten knytter en helsetilstand til en gjenkjennelig person.\"}"
+                    "text": "{\"identifiserbarEnkeltperson\":true,\"særligeKategorier\":[\"HELSE\"],\"begrunnelse\":\"Teksten knytter en helsetilstand til en gjenkjennelig person.\"}"
                   }
                 ]
               },
@@ -168,7 +168,7 @@
                 "role": "model",
                 "parts": [
                   {
-                    "text": "{\"identifiserbarEnkeltperson\":false,\"helseopplysningOmEnkeltperson\":false,\"personvernflagget\":false,\"begrunnelse\":\"Teksten omtaler ingen enkeltperson.\"}"
+                    "text": "{\"identifiserbarEnkeltperson\":false,\"særligeKategorier\":[],\"begrunnelse\":\"Teksten omtaler ingen enkeltperson.\"}"
                   }
                 ]
               },

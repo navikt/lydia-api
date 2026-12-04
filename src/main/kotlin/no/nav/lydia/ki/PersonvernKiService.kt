@@ -9,7 +9,7 @@ import no.nav.lydia.ki.gcp.GeminiKlient
 import no.nav.lydia.ki.gcp.GeminiResultat
 import org.slf4j.LoggerFactory
 
-class PersonvernVurderer(
+class PersonvernKiService(
     private val geminiKlient: GeminiKlient,
 ) {
     private val log = LoggerFactory.getLogger(this::class.java)
@@ -42,9 +42,9 @@ class PersonvernVurderer(
     private fun vurderingAvStoppetTekst(stoppet: GeminiResultat.Blokkert) =
         Personvernvurdering(
             identifiserbarEnkeltperson = false,
-            helseopplysningOmEnkeltperson = false,
-            personvernflagget = stoppet.erSensitivPersonopplysning,
+            særligeKategorier = emptyList(),
             begrunnelse = "Teksten ble stoppet av KI-leverandøren (${stoppet.årsak}). Den kan derfor ikke vurderes av KI.",
             stoppetAvInnholdsfilter = true,
+            stoppetSomPersonopplysning = stoppet.erSensitivPersonopplysning,
         )
 }

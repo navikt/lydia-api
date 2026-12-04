@@ -6,7 +6,7 @@ import arrow.core.right
 import io.ktor.http.HttpStatusCode
 import kotlinx.serialization.Serializable
 import no.nav.lydia.felles.Feil
-import no.nav.lydia.ki.PersonvernVurderer
+import no.nav.lydia.ki.PersonvernKiService
 import no.nav.lydia.ki.Personvernvurdering
 
 const val MAKS_ANTALL_TEGN_I_PERSONOPPLYSNINGSSJEKK = 140
@@ -41,7 +41,7 @@ object PersonopplysningssjekkFeil {
 }
 
 class Personopplysningssjekk(
-    private val personvernVurderer: PersonvernVurderer,
+    private val personvernKiService: PersonvernKiService,
 ) {
     suspend fun sjekk(tekst: String): Either<Feil, PersonopplysningssjekkResultatDto> {
         if (tekst.length > MAKS_ANTALL_TEGN_I_PERSONOPPLYSNINGSSJEKK) {
@@ -61,7 +61,7 @@ class Personopplysningssjekk(
             ).right()
         }
 
-        return personvernVurderer.vurderPersonvern(filtrertTekst).map { vurdering ->
+        return personvernKiService.vurderPersonvern(filtrertTekst).map { vurdering ->
             PersonopplysningssjekkResultatDto(
                 kanInneholdePersonopplysninger = vurdering.erFlagget() || inneholderTall || inneholderEpost,
                 inneholderTall = inneholderTall,
@@ -73,7 +73,7 @@ class Personopplysningssjekk(
 
     private fun Personvernvurdering.tilKiStatus() =
         when {
-            personvernflagget -> KiStatus.FLAGGET
+            erPersonvernflagget() -> KiStatus.FLAGGET
             stoppetAvInnholdsfilter -> KiStatus.STOPPET_AV_INNHOLDSFILTER
             else -> KiStatus.IKKE_FLAGGET
         }

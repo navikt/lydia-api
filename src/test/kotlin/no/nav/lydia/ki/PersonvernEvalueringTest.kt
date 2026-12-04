@@ -81,7 +81,7 @@ class PersonvernEvalueringTest {
             location = "eu",
             model = "gemini-3.5-flash-lite",
         )
-        val vurderer = PersonvernVurderer(geminiKlient = GeminiKlient(config = config, tokenProvider = AdcTokenProvider()))
+        val vurderer = PersonvernKiService(geminiKlient = GeminiKlient(config = config, tokenProvider = AdcTokenProvider()))
 
         val resultater = testtekster.map { (forventet, tekst) ->
             val svar = vurderMedRetry(vurderer, PersondataFilter.filtrerUtPersonsensitiveData(tekst))
@@ -107,7 +107,7 @@ class PersonvernEvalueringTest {
     }
 
     private fun vurderMedRetry(
-        vurderer: PersonvernVurderer,
+        vurderer: PersonvernKiService,
         tekst: String,
     ): Either<Feil, Personvernvurdering> {
         var svar = runBlocking { vurderer.vurderPersonvern(tekst) }

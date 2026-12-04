@@ -72,7 +72,7 @@ import no.nav.lydia.integrasjoner.salesforce.aktiviteter.SalesforceAktivitetServ
 import no.nav.lydia.integrasjoner.salesforce.http.SalesforceClient
 import no.nav.lydia.integrasjoner.ssb.NæringsDownloader
 import no.nav.lydia.integrasjoner.ssb.NæringsRepository
-import no.nav.lydia.ki.PersonvernVurderer
+import no.nav.lydia.ki.PersonvernKiService
 import no.nav.lydia.ki.gcp.AdcTokenProvider
 import no.nav.lydia.ki.gcp.GeminiKlient
 import no.nav.lydia.personopplysninger.Personopplysningssjekk
@@ -720,7 +720,7 @@ private fun Application.lydiaRestApi(
                     iaSakService = iaSakService,
                     iaTeamService = iaTeamService,
                     personopplysningssjekk = Personopplysningssjekk(
-                        personvernVurderer = PersonvernVurderer(
+                        personvernKiService = PersonvernKiService(
                             geminiKlient = GeminiKlient(config = gemini, tokenProvider = AdcTokenProvider()),
                         ),
                     ),
