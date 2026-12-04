@@ -10,7 +10,6 @@ import java.time.ZonedDateTime
 @Serializable
 data class SalesforceMøteAktivitet(
     val id: String,
-    val sistEndretISalesforce: LocalDateTime,
     val saksnummer: String,
     val samarbeidsId: Int?,
     val møteStart: LocalDateTime,
@@ -24,7 +23,6 @@ internal fun SalesforceAktivitet.tilMøte() =
     takeIf { this.type == AktivitetsType.Møte }?.run {
         SalesforceMøteAktivitet(
             id = id,
-            sistEndretISalesforce = sistEndretISalesforce.toKotlinLocalDateTime(),
             saksnummer = saksnummer,
             samarbeidsId = samarbeidsId,
             møteStart = møteStart!!.toKotlinLocalDateTime(),
