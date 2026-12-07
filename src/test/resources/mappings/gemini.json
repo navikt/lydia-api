@@ -1,0 +1,182 @@
+{
+  "mappings": [
+    {
+      "request": {
+        "method": "POST",
+        "urlPath": "/gemini-token"
+      },
+      "response": {
+        "status": 200,
+        "headers": { "Content-Type": "application/json" },
+        "jsonBody": {
+          "access_token": "test-gemini-token",
+          "expires_in": 3600,
+          "token_type": "Bearer"
+        }
+      }
+    },
+    {
+      "priority": 1,
+      "request": {
+        "method": "POST",
+        "urlPath": "/v1/projects/test-project/locations/eu/publishers/google/models/test-model:generateContent",
+        "bodyPatterns": [{ "contains": "Ola har depresjon" }]
+      },
+      "response": {
+        "status": 200,
+        "headers": { "Content-Type": "application/json" },
+        "jsonBody": {
+          "candidates": [
+            {
+              "content": {
+                "role": "model",
+                "parts": [
+                  {
+                    "text": "{\"identifiserbarEnkeltperson\":true,\"særligeKategorier\":[\"HELSE\"],\"begrunnelse\":\"Teksten knytter en helsetilstand til en gjenkjennelig person.\"}"
+                  }
+                ]
+              },
+              "finishReason": "STOP"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "priority": 1,
+      "request": {
+        "method": "POST",
+        "urlPath": "/v1/projects/test-project/locations/eu/publishers/google/models/test-model:generateContent",
+        "bodyPatterns": [{ "contains": "KI_INNHOLDSFILTER" }]
+      },
+      "response": {
+        "status": 200,
+        "headers": { "Content-Type": "application/json" },
+        "jsonBody": {
+          "candidates": [
+            {
+              "finishReason": "SPII"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "priority": 1,
+      "request": {
+        "method": "POST",
+        "urlPath": "/v1/projects/test-project/locations/eu/publishers/google/models/test-model:generateContent",
+        "bodyPatterns": [{ "contains": "KI_SAFETY" }]
+      },
+      "response": {
+        "status": 200,
+        "headers": { "Content-Type": "application/json" },
+        "jsonBody": {
+          "candidates": [
+            {
+              "finishReason": "SAFETY"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "priority": 1,
+      "request": {
+        "method": "POST",
+        "urlPath": "/v1/projects/test-project/locations/eu/publishers/google/models/test-model:generateContent",
+        "bodyPatterns": [{ "contains": "KI_FEIL_429" }]
+      },
+      "response": {
+        "status": 429,
+        "headers": { "Content-Type": "application/json" },
+        "jsonBody": { "error": { "code": 429, "message": "Resource exhausted", "status": "RESOURCE_EXHAUSTED" } }
+      }
+    },
+    {
+      "priority": 1,
+      "request": {
+        "method": "POST",
+        "urlPath": "/v1/projects/test-project/locations/eu/publishers/google/models/test-model:generateContent",
+        "bodyPatterns": [{ "contains": "KI_FEIL_500" }]
+      },
+      "response": {
+        "status": 500,
+        "headers": { "Content-Type": "application/json" },
+        "jsonBody": { "error": { "code": 500, "message": "Internal error", "status": "INTERNAL" } }
+      }
+    },
+    {
+      "priority": 1,
+      "request": {
+        "method": "POST",
+        "urlPath": "/v1/projects/test-project/locations/eu/publishers/google/models/test-model:generateContent",
+        "bodyPatterns": [{ "contains": "KI_UFULLSTENDIG" }]
+      },
+      "response": {
+        "status": 200,
+        "headers": { "Content-Type": "application/json" },
+        "jsonBody": {
+          "candidates": [
+            {
+              "content": { "role": "model", "parts": [{ "text": "{\"identifiserbar" }] },
+              "finishReason": "MAX_TOKENS"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "priority": 1,
+      "request": {
+        "method": "POST",
+        "urlPath": "/v1/projects/test-project/locations/eu/publishers/google/models/test-model:generateContent",
+        "bodyPatterns": [{ "contains": "KI_AVSLAG" }]
+      },
+      "response": {
+        "status": 200,
+        "headers": { "Content-Type": "application/json" },
+        "jsonBody": {
+          "candidates": [
+            {
+              "finishReason": "RECITATION"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "priority": 10,
+      "request": {
+        "method": "POST",
+        "urlPath": "/v1/projects/test-project/locations/eu/publishers/google/models/test-model:generateContent",
+        "headers": { "Authorization": { "equalTo": "Bearer test-gemini-token" } },
+        "bodyPatterns": [
+          { "matchesJsonPath": "$.systemInstruction.parts[0].text" },
+          { "matchesJsonPath": "$.contents[?(@.role == 'user')]" },
+          { "matchesJsonPath": "$.generationConfig.responseFormat[0].text[?(@.mimeType == 'APPLICATION_JSON')]" },
+          { "matchesJsonPath": "$.generationConfig.responseFormat[0].text.schema" }
+        ]
+      },
+      "response": {
+        "status": 200,
+        "headers": { "Content-Type": "application/json" },
+        "jsonBody": {
+          "candidates": [
+            {
+              "content": {
+                "role": "model",
+                "parts": [
+                  {
+                    "text": "{\"identifiserbarEnkeltperson\":false,\"særligeKategorier\":[],\"begrunnelse\":\"Teksten omtaler ingen enkeltperson.\"}"
+                  }
+                ]
+              },
+              "finishReason": "STOP"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

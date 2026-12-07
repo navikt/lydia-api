@@ -14,6 +14,7 @@ import no.nav.lydia.helper.VirksomhetHelper.Companion.lastInnNyVirksomhet
 import no.nav.lydia.helper.responseString
 import no.nav.lydia.helper.statuskode
 import no.nav.lydia.helper.tilSingelRespons
+import no.nav.lydia.personopplysninger.KiStatus
 import no.nav.lydia.personopplysninger.MAKS_ANTALL_TEGN_I_PERSONOPPLYSNINGSSJEKK
 import no.nav.lydia.personopplysninger.PersonopplysningssjekkDto
 import no.nav.lydia.personopplysninger.PersonopplysningssjekkResultatDto
@@ -50,7 +51,7 @@ class PersonopplysningssjekkApiTest {
             kanInneholdePersonopplysninger = true,
             inneholderTall = true,
             inneholderEpost = true,
-            kiFlagget = false,
+            kiStatus = KiStatus.IKKE_FLAGGET,
         )
     }
 
@@ -62,11 +63,11 @@ class PersonopplysningssjekkApiTest {
             kanInneholdePersonopplysninger = false,
             inneholderTall = false,
             inneholderEpost = false,
-            kiFlagget = false,
+            kiStatus = KiStatus.IKKE_FLAGGET,
         )
     }
 
-    //kall mot api, men så går azure kallet til wiremock
+    //kall mot api, men så går KI-kallet til wiremock
     @Test
     fun `skal flagge tekst når KI finner personopplysninger som regex ikke fanger`() {
         val respons = sjekk("Ola har depresjon som fører til sykefravær").tilSingelRespons<PersonopplysningssjekkResultatDto>()
@@ -76,7 +77,7 @@ class PersonopplysningssjekkApiTest {
             kanInneholdePersonopplysninger = true,
             inneholderTall = false,
             inneholderEpost = false,
-            kiFlagget = true,
+            kiStatus = KiStatus.FLAGGET,
         )
     }
 
@@ -89,17 +90,26 @@ class PersonopplysningssjekkApiTest {
             kanInneholdePersonopplysninger = true,
             inneholderTall = true,
             inneholderEpost = false,
-            kiFlagget = null,
+            kiStatus = KiStatus.IKKE_VURDERT_AV_KI,
         )
     }
 
     @Test
-    fun `skal flagge tekst når Azure sitt innholdsfilter slår til`() {
+    fun `skal flagge tekst når innholdsfilteret til KI slår til`() {
         val respons = sjekk("KI_INNHOLDSFILTER").tilSingelRespons<PersonopplysningssjekkResultatDto>()
 
         respons.statuskode() shouldBe HttpStatusCode.OK.value
         respons.third.get().kanInneholdePersonopplysninger shouldBe true
-        respons.third.get().kiFlagget shouldBe true
+        respons.third.get().kiStatus shouldBe KiStatus.FLAGGET
+    }
+
+    @Test
+    fun `skal flagge tekst når KI stopper den av sikkerhetsfilter`() {
+        val respons = sjekk("KI_SAFETY").tilSingelRespons<PersonopplysningssjekkResultatDto>()
+
+        respons.statuskode() shouldBe HttpStatusCode.OK.value
+        respons.third.get().kanInneholdePersonopplysninger shouldBe true
+        respons.third.get().kiStatus shouldBe KiStatus.STOPPET_AV_INNHOLDSFILTER
     }
 
     @Test
