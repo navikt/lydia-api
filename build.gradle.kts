@@ -1,11 +1,11 @@
-val flywayVersion = "13.12.1"
+val flywayVersion = "13.13.0"
 val iaFellesVersion = "3.1.2"
-val ktorVersion = "3.6.1"
-val kotestVerstion = "6.2.6"
+val ktorVersion = "3.6.2"
+val kotestVerstion = "6.2.7"
 val testcontainersVersion = "2.0.5"
-val logbackVersion = "1.6.6"
+val logbackVersion = "1.6.8"
 val logstashLogbackEncoderVersion = "9.0"
-val opentelemetryLogbackMdcVersion = "2.33.1-alpha"
+val opentelemetryLogbackMdcVersion = "2.34.0-alpha"
 
 plugins {
     // Apply the org.jetbrains.kotlin.jvm Plugin to add support for Kotlin.
@@ -27,6 +27,8 @@ dependencies {
 
     // Align versions of all Kotlin components
     implementation(platform("org.jetbrains.kotlin:kotlin-bom"))
+
+    implementation(platform("io.netty:netty-bom:4.2.22.Final"))
 
     // ktor
     implementation("io.ktor:ktor-server-core:$ktorVersion")
@@ -50,10 +52,10 @@ dependencies {
 
     // metrics
     implementation("io.ktor:ktor-server-metrics-micrometer:$ktorVersion")
-    implementation("io.micrometer:micrometer-registry-prometheus:1.17.2")
+    implementation("io.micrometer:micrometer-registry-prometheus:1.18.0")
 
     // Database
-    implementation("org.postgresql:postgresql:42.7.14")
+    implementation("org.postgresql:postgresql:42.7.15")
     implementation("com.zaxxer:HikariCP:7.1.0")
     implementation("org.flywaydb:flyway-database-postgresql:$flywayVersion")
     implementation("com.github.seratch:kotliquery:1.9.1")
@@ -62,7 +64,7 @@ dependencies {
     implementation("com.google.code.gson:gson:2.15.0")
 
     // Kafka
-    implementation("at.yawk.lz4:lz4-java:1.14.0")
+    implementation("at.yawk.lz4:lz4-java:1.15.0")
     implementation("org.apache.kafka:kafka-clients:4.4.0") {
         // "Fikser CVE-2025-12183 - lz4-java >1.8.1 har sårbar versjon (transitive dependency fra kafka-clients:4.1.0)"
         exclude("org.lz4", "lz4-java")
@@ -85,7 +87,7 @@ dependencies {
 
     implementation("org.jetbrains.kotlinx:kotlinx-datetime:0.8.0-0.6.x-compat")
 
-    implementation("com.nimbusds:nimbus-jose-jwt:10.10")
+    implementation("com.nimbusds:nimbus-jose-jwt:10.11")
 
     // TEST
     testImplementation("org.jetbrains.kotlin:kotlin-test")
@@ -104,7 +106,7 @@ dependencies {
     testImplementation("org.wiremock:wiremock-standalone:3.13.2")
 
     // Autentisering
-    testImplementation("no.nav.security:mock-oauth2-server:6.1.4")
+    testImplementation("no.nav.security:mock-oauth2-server:6.1.5")
 
     constraints {
         implementation("org.xerial.snappy:snappy-java") {
@@ -122,14 +124,6 @@ dependencies {
         implementation("tools.jackson.core:jackson-core") {
             version { require("3.3.0") }
             because("versjoner <= 3.1.0 har sårbarhet. inkludert i logstash-logback-encoder:9.0")
-        }
-        implementation("io.netty:netty-codec-http2") {
-            version {
-                require("4.2.20.Final")
-            }
-            because(
-                "ktor-server-netty har sårbar versjon",
-            )
         }
         implementation("joda-time:joda-time") {
             version {
