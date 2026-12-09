@@ -45,7 +45,8 @@ fun Route.mål(
     adGrupper: ADGrupper,
     auditLog: AuditLog,
 ) {
-    // Hent sykefraværsmål og mål for samarbeidet
+    //TODO: slette felles GET når vi er ferdig med overgang til separate GET for sykefraværsmål og mål for samarbeidet
+    //Hent sykefraværsmål og mål for samarbeidet
     get(MÅL_PATH) {
         val orgnummer = call.orgnummer ?: return@get call.sendFeil(IASakError.`ugyldig orgnummer`)
         val saksnummer = call.saksnummer ?: return@get call.sendFeil(IASakError.`ugyldig saksnummer`)
@@ -58,6 +59,65 @@ fun Route.mål(
                 iaSamarbeidService.hentSamarbeid(saksnummer = saksnummer, samarbeidId = samarbeidId).bind()
                 målService.hent(samarbeidId = samarbeidId).bind()
             }
+        }.also {
+            auditLog.auditloggEither(
+                call = call,
+                either = it,
+                orgnummer = orgnummer,
+                auditType = AuditType.access,
+                saksnummer = saksnummer,
+            )
+        }.map {
+            call.respond(status = HttpStatusCode.OK, message = it)
+        }.mapLeft {
+            call.respond(status = it.httpStatusCode, message = it.feilmelding)
+        }
+    }
+
+    // Hent sykefraværsmål
+    get(SYKEFRAVÆRSMÅL_PATH) {
+        val orgnummer = call.orgnummer ?: return@get call.sendFeil(IASakError.`ugyldig orgnummer`)
+        val saksnummer = call.saksnummer ?: return@get call.sendFeil(IASakError.`ugyldig saksnummer`)
+        val samarbeidId = call.samarbeidId ?: return@get call.sendFeil(IASamarbeidFeil.`ugyldig samarbeidId`)
+
+        call.somLesebruker(adGrupper = adGrupper) { _ ->
+            either {
+                val iaSak = iaSakService.hentIASakDto(saksnummer = saksnummer).bind()
+                ensure(iaSak.orgnr == orgnummer) { IASakError.`ugyldig orgnummer` }
+                iaSamarbeidService.hentSamarbeid(saksnummer = saksnummer, samarbeidId = samarbeidId).bind()
+                målService.hentSykefraværsmål(samarbeidId = samarbeidId).bind()
+            }
+        }.also {
+            auditLog.auditloggEither(
+                call = call,
+                either = it,
+                orgnummer = orgnummer,
+                auditType = AuditType.access,
+                saksnummer = saksnummer,
+            )
+        }.map {
+            call.respond(status = HttpStatusCode.OK, message = it)
+        }.mapLeft {
+            call.respond(status = it.httpStatusCode, message = it.feilmelding)
+        }
+    }
+
+    // Hent mål for samarbeidet. Bare eier eller følger av saken har tilgang
+    get(SAMARBEIDSMÅL_PATH) {
+        val orgnummer = call.orgnummer ?: return@get call.sendFeil(IASakError.`ugyldig orgnummer`)
+        val saksnummer = call.saksnummer ?: return@get call.sendFeil(IASakError.`ugyldig saksnummer`)
+        val samarbeidId = call.samarbeidId ?: return@get call.sendFeil(IASamarbeidFeil.`ugyldig samarbeidId`)
+
+        either {
+            call.eierEllerFølgerAvSak(
+                adGrupper = adGrupper,
+                iaSakService = iaSakService,
+                iaTeamService = iaTeamService,
+            ).bind()
+            val iaSak = iaSakService.hentIASakDto(saksnummer = saksnummer).bind()
+            ensure(iaSak.orgnr == orgnummer) { IASakError.`ugyldig orgnummer` }
+            iaSamarbeidService.hentSamarbeid(saksnummer = saksnummer, samarbeidId = samarbeidId).bind()
+            målService.hentSamarbeidsmål(samarbeidId = samarbeidId).bind()
         }.also {
             auditLog.auditloggEither(
                 call = call,

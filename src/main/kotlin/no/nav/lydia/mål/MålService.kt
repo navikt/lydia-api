@@ -7,8 +7,6 @@ import arrow.core.right
 import kotliquery.TransactionalSession
 import no.nav.lydia.felles.Feil
 import no.nav.lydia.mål.MålTransactional.Companion.hentMål
-import no.nav.lydia.mål.MålTransactional.Companion.hentSamarbeidsmål
-import no.nav.lydia.mål.MålTransactional.Companion.hentSykefraværsmål
 import no.nav.lydia.tilstandsmaskin.Transaction
 import org.slf4j.LoggerFactory
 import javax.sql.DataSource
@@ -18,12 +16,29 @@ class MålService(
 ) {
     private val log = LoggerFactory.getLogger(this::class.java)
 
+    //TODO: Slett felles hent
     fun hent(samarbeidId: Int): Either<Feil, MålDto> =
         Either.catch {
             Transaction(dataSource).transactional { hentMål(samarbeidId) }
         }.mapLeft {
             log.error("Feil ved henting av mål for samarbeid $samarbeidId", it)
             MålFeil.`feil ved henting av mål`
+        }
+
+    fun hentSykefraværsmål(samarbeidId: Int): Either<Feil, List<SykefraværsmålDto>> =
+        Either.catch {
+            Transaction(dataSource).transactional { MålTransactional.hentSykefraværsmål(samarbeidId) }
+        }.mapLeft {
+            log.error("Feil ved henting av sykefraværsmål for samarbeid $samarbeidId", it)
+            MålFeil.`feil ved henting av sykefraværsmål`
+        }
+
+    fun hentSamarbeidsmål(samarbeidId: Int): Either<Feil, List<SamarbeidsmålDto>> =
+        Either.catch {
+            Transaction(dataSource).transactional { MålTransactional.hentSamarbeidsmål(samarbeidId) }
+        }.mapLeft {
+            log.error("Feil ved henting av samarbeidsmål for samarbeid $samarbeidId", it)
+            MålFeil.`feil ved henting av samarbeidsmål`
         }
 
     fun lagre(
@@ -87,7 +102,7 @@ class MålService(
         samarbeidId: Int,
         sykefraværsmål: List<SykefraværsmålDto>,
     ): Feil? {
-        val lagredeTyper = hentSykefraværsmål(samarbeidId).associate { it.id to it.type }
+        val lagredeTyper = MålTransactional.hentSykefraværsmål(samarbeidId).associate { it.id to it.type }
         val sykefraværsmålMedId = sykefraværsmål.filter { it.id != null }
         return when {
             sykefraværsmålMedId.any { it.id !in lagredeTyper } -> MålFeil.`ugyldig id på sykefraværsmål`
@@ -101,7 +116,7 @@ class MålService(
         samarbeidId: Int,
         samarbeidsmål: List<SamarbeidsmålDto>,
     ): Feil? {
-        val lagredeIder = hentSamarbeidsmål(samarbeidId).mapNotNull { it.id }.toSet()
+        val lagredeIder = MålTransactional.hentSamarbeidsmål(samarbeidId).mapNotNull { it.id }.toSet()
         return if (samarbeidsmål.any { it.id != null && it.id !in lagredeIder }) {
             MålFeil.`ugyldig id på samarbeidsmål`
         } else {
