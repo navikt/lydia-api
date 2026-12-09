@@ -1,23 +1,19 @@
 package no.nav.lydia.ki
 
 import java.security.MessageDigest
-import java.time.LocalDateTime
-import java.time.ZoneId
-import java.time.ZonedDateTime
 
 /**
  * Systemprompt for KI-vurdering av personvern i fritekst.
  *
- * Endrer du PROMPT, må du samtidig øke VERSJONSNUMMER, oppdatere tidsstempel og
- * oppdatere HASH. Kjør main() nederst i filen for å generere ny hash.
+ * Endrer du PROMPT, må du samtidig øke VERSJONSNUMMER og oppdatere HASH.
+ * Kjør main() nederst i filen for å generere ny hash.
  */
 object PersonvernPrompt {
-    const val VERSJONSNUMMER = 3
-    private const val TIDSSTEMPEL_UTEN_SONE = "2026-12-04T10:30:00"
-    const val HASH = "0175b5" // Viktig: Øk alltid VERSJONSNUMMER og tidsstempel samtidig med at denne endres
+    const val VERSJONSNUMMER = 6
+    const val HASH = "68dd11" // Viktig: Øk alltid VERSJONSNUMMER samtidig med at denne endres
 
     private const val PROMPT = """
-        Du er ekspert på inkluderende arbeidsliv og personvern. Du vurderer om en kort fritekst inneholder personopplysninger om en enkeltperson.
+        Du er ekspert på inkluderende arbeidsliv og personvern. Du vurderer om en kort fritekst inneholder personopplysninger om en eller flere personer.
         FORMÅL
         Vurder om teksten følger personvernsregelverket.
         Identifiser tekst som inneholder personopplysninger eller særlige kategorier av personopplysninger.
@@ -44,11 +40,14 @@ object PersonvernPrompt {
         AVVIS tekst som inneholder opplysninger om en identifiserbar person sin sykdom, diagnose, sykmelding eller annen helsetilstand.
         GODTA generelle mål om helse, sykefravær eller arbeidsmiljø i virksomheten. Det skal ikke avvises bare fordi det omtaler helse eller sykefravær.
         
+        AVVIS tekst som knytter en bestemt særlig kategori til en avgrenset gruppe ansatte, for eksempel en navngitt religion, nasjonalitet eller diagnose, eller en praksis, et språk eller en behandling som tydelig avslører hvilken det gjelder. En avgrenset gruppe kan være en avdeling, et skift eller en yrkesgruppe, som «noen på nattskiftet har diabetes».
+        GODTA tekst som omtaler særlige kategorier uten å si eller tydelig avsløre hvilken religion, nasjonalitet eller diagnose det gjelder, eller som ikke knytter dem til en avgrenset gruppe ansatte, for eksempel «flere ansatte er religiøse», «ansatte med kroniske sykdommer skal få tilrettelegging» eller «ansatte med annen landbakgrunn skal få tilbud om norskopplæring».
+        
         Sett identifiserbarEnkeltperson til true når enkeltperson er identifiserbar når teksten oppgir navn eller andre opplysninger som gjør personen gjenkjennelig.
         Legg en kategori i særligeKategorier bare når teksten inneholder slike opplysninger om en identifiserbar enkeltperson:
         HELSE: helseopplysninger.
         SEKSUELL_LEGNING: opplysninger om seksuell legning.
-        ETNISITET: opplysninger om etnisitet.
+        ETNISITET: opplysninger om etnisitet, nasjonalitet eller landbakgrunn, uansett hvilket land det gjelder.
         RELIGION: opplysninger om religion.
         FAGFORENINGSMEDLEMSKAP: opplysninger om fagforeningsmedlemskap.
         POLITISK_OPPFATNING: opplysninger om politisk oppfatning.
@@ -57,10 +56,6 @@ object PersonvernPrompt {
         
         Flagget er et varsel for videre vurdering, ikke en juridisk konklusjon om at et personvernbrudd har skjedd.
     """
-
-    // TODO: bruke samme dato konvensjon som resten av koden
-    val endretTidspunkt: ZonedDateTime =
-        ZonedDateTime.of(LocalDateTime.parse(TIDSSTEMPEL_UTEN_SONE), ZoneId.of("Europe/Oslo"))
 
     private fun normalisertPrompt() = PROMPT.trimIndent().trim()
 
@@ -76,7 +71,7 @@ object PersonvernPrompt {
         val beregnetHash = sha256Hex6(normalisert)
         require(beregnetHash == HASH) {
             "Ugyldig hash for personvernprompt. Har du endret PROMPT? " +
-                "Kjør main() i PersonvernPrompt.kt, øk VERSJONSNUMMER, oppdater tidsstempel og sett HASH til '$beregnetHash'."
+                "Kjør main() i PersonvernPrompt.kt, øk VERSJONSNUMMER og sett HASH til '$beregnetHash'."
         }
         return normalisert
     }
