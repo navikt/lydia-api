@@ -106,7 +106,7 @@ dependencies {
     testImplementation("org.wiremock:wiremock-standalone:3.13.2")
 
     // Autentisering
-    testImplementation("no.nav.security:mock-oauth2-server:6.1.5")
+    testImplementation("no.nav.security:mock-oauth2-server:7.0.2")
 
     constraints {
         implementation("org.xerial.snappy:snappy-java") {
