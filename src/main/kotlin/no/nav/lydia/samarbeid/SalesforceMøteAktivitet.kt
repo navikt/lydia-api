@@ -51,6 +51,6 @@ internal fun SalesforceAktivitet.tilMøte(hentNavnFraNavIdent: (String) -> Strin
             møteSlutt = møteSlutt!!.toKotlinLocalDateTime(),
             emne = emne,
             møteStatus = MøteStatus.fraMøtetid(møteSlutt = møteSlutt),
-            rådgiver = eier?.let { hentNavnFraNavIdent(it) },
+            rådgiver = eier?.let { hentNavnFraNavIdent(it) } ?: eier,
         )
     }
