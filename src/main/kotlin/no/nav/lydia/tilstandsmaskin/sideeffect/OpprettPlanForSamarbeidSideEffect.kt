@@ -16,7 +16,7 @@ import no.nav.lydia.tilgangskontroll.fia.NavAnsatt.NavAnsattMedSaksbehandlerRoll
 import no.nav.lydia.tilstandsmaskin.NyFlytService
 import no.nav.lydia.tilstandsmaskin.Transaction
 import no.nav.lydia.tilstandsmaskin.VirksomhetIATilstand
-import no.nav.lydia.tilstandsmaskin.sideeffect.transactional.SamarbeidsperiodeTransactional.Companion.hentSisteIASakDto
+import no.nav.lydia.tilstandsmaskin.sideeffect.transactional.SamarbeidsperiodeTransactional.Companion.hentSakDto
 import no.nav.lydia.tilstandsmaskin.sideeffect.transactional.SamarbeidsperiodeTransactional.Companion.lagreHendelse
 import no.nav.lydia.tilstandsmaskin.sideeffect.transactional.SamarbeidsperiodeTransactional.Companion.lagreHendelseTilSamarbeid
 import no.nav.lydia.tilstandsmaskin.sideeffect.transactional.SamarbeidsperiodeTransactional.Companion.oppdaterStatusPåSak
@@ -43,7 +43,7 @@ class OpprettPlanForSamarbeidSideEffect(
             mal = plan,
         ).map { planMalDto ->
             Transaction(nyFlytService.dataSource).transactional {
-                val sakDto = hentSisteIASakDto(orgnummer = orgnummer)!!
+                val sakDto = checkNotNull(hentSakDto(saksnummer = saksnummer))
 
                 val opprettetSamarbeidsplan: Plan = opprettSamarbeidsplan(
                     planId = nyPlanId,
