@@ -238,7 +238,10 @@ fun Route.nyFlytSamarbeid(
                 samarbeidId = samarbeidId,
             ).right()
         }
-            .map { call.respond(it.mapNotNull(SalesforceAktivitet::tilMøte)) }
+            .map { aktiviteter ->
+                val eiere = azureService.hentNavnPerNavIdent(navIdenter = aktiviteter.mapNotNullTo(mutableSetOf()) { it.eier })
+                call.respond(aktiviteter.mapNotNull { it.tilMøte(hentNavnFraNavIdent = eiere::get) })
+            }
             .mapLeft { call.sendFeil(it) }
     }
 }

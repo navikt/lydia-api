@@ -51,7 +51,8 @@ class SalesforceAktivitetRepository(
                             mote_slutt,
                             status,
                             sist_endret_salesforce,
-                            emne
+                            emne,
+                            eier
                         )
                         VALUES (
                             :id,
@@ -67,7 +68,8 @@ class SalesforceAktivitetRepository(
                             :moteSlutt,
                             :status,
                             :sistEndretISalesforce,
-                            :emne
+                            :emne,
+                            :eier
                         )
                         ON CONFLICT (id) DO UPDATE SET
                             type = :type, 
@@ -82,7 +84,8 @@ class SalesforceAktivitetRepository(
                             mote_slutt = :moteSlutt, 
                             status = :status, 
                             sist_endret_salesforce = :sistEndretISalesforce,
-                            emne = :emne
+                            emne = :emne,
+                            eier = :eier
                         WHERE (
                             salesforce_aktiviteter.sist_endret_salesforce IS NULL OR
                             salesforce_aktiviteter.sist_endret_salesforce <= :sistEndretISalesforce
@@ -103,6 +106,7 @@ class SalesforceAktivitetRepository(
                         "moteSlutt" to aktivitet.møteSlutt,
                         "status" to aktivitet.status?.name,
                         "emne" to aktivitet.emne,
+                        "eier" to aktivitet.eier,
                     ),
                 ).asUpdate,
             )
@@ -127,4 +131,5 @@ fun Row.mapTilSalesforceAktivitet() =
             SalesforceAktivitet.Companion.AktivitetsStatus.valueOf(it)
         },
         emne = this.stringOrNull("emne"),
+        eier = this.stringOrNull("eier"),
     )
