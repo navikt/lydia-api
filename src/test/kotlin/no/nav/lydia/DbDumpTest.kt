@@ -347,6 +347,7 @@ class DbDumpTest {
                 StartDateTime__c = "2026-05-19T14:00+01:00[Europe/Oslo]",
                 EndDateTime__c = "2026-05-19T15:00+01:00[Europe/Oslo]",
                 Subject__c = "Avtale plan fremover",
+                OwnerNavIdent__c = "S12345"
             ),
             SalesforceAktivitetDto(
                 Id__c = UUID.randomUUID().toString(),
@@ -362,6 +363,7 @@ class DbDumpTest {
                 StartDateTime__c = "2026-12-24T17:00+01:00[Europe/Oslo]",
                 EndDateTime__c = "2026-12-24T23:00+01:00[Europe/Oslo]",
                 Subject__c = "Prate med julenissen",
+                OwnerNavIdent__c = "M12345"
             ),
             SalesforceAktivitetDto(
                 Id__c = UUID.randomUUID().toString(),
@@ -377,6 +379,7 @@ class DbDumpTest {
                 StartDateTime__c = "2099-09-19T11:11+01:00[Europe/Oslo]",
                 EndDateTime__c = "2099-09-19T22:22+01:00[Europe/Oslo]",
                 Subject__c = "Droider snakker",
+                OwnerNavIdent__c = "A12345"
             ),
         )
         salesforceAktiviteter.forEach { salesforceAktivitet ->
