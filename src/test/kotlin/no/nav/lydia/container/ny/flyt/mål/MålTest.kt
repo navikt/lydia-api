@@ -372,7 +372,7 @@ class MålTest {
     }
 
     @Test
-    fun `bare eier og følger kan hente mål for samarbeidet`() {
+    fun `saksbehandlere og superbrukere kan hente mål for samarbeidet`() {
         val sak = aktivSamarbeidsperiode()
         val lagret = sak.lagreSamarbeidsmål(listOf(SamarbeidsmålDto(mål = "Bedre dialog"))).third.get()
         val eier = authContainerHelper.superbruker1.token
@@ -380,8 +380,8 @@ class MålTest {
 
         sak.hentSamarbeidsmål(token = eier).third.get() shouldBe lagret.samarbeidsmål
         sak.hentSamarbeidsmål(token = følger).third.get() shouldBe lagret.samarbeidsmål
-        sak.hentSamarbeidsmål(token = authContainerHelper.saksbehandler2.token).statuskode() shouldBe HttpStatusCode.Forbidden.value
-        sak.hentSamarbeidsmål(token = authContainerHelper.superbruker2.token).statuskode() shouldBe HttpStatusCode.Forbidden.value
+        sak.hentSamarbeidsmål(token = authContainerHelper.saksbehandler2.token).third.get() shouldBe lagret.samarbeidsmål
+        sak.hentSamarbeidsmål(token = authContainerHelper.superbruker2.token).third.get() shouldBe lagret.samarbeidsmål
         sak.hentSamarbeidsmål(token = authContainerHelper.lesebruker.token).statuskode() shouldBe HttpStatusCode.Forbidden.value
     }
 

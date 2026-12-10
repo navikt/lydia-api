@@ -31,6 +31,7 @@ import no.nav.lydia.samarbeidsperiode.IASakService
 import no.nav.lydia.team.IATeamService
 import no.nav.lydia.tilgangskontroll.eierEllerFølgerAvSak
 import no.nav.lydia.tilgangskontroll.somLesebruker
+import no.nav.lydia.tilgangskontroll.somSaksbehandler
 
 const val MÅL_PATH =
     "$NY_FLYT_API_PATH/virksomhet/{orgnummer}/samarbeidsperiode/{saksnummer}/samarbeid/{samarbeidId}/maal"
@@ -102,22 +103,19 @@ fun Route.mål(
         }
     }
 
-    // Hent mål for samarbeidet. Bare eier eller følger av saken har tilgang
+    // Hent mål for samarbeidet. Bare saksbehandlere og superbrukere har tilgang
     get(SAMARBEIDSMÅL_PATH) {
         val orgnummer = call.orgnummer ?: return@get call.sendFeil(IASakError.`ugyldig orgnummer`)
         val saksnummer = call.saksnummer ?: return@get call.sendFeil(IASakError.`ugyldig saksnummer`)
         val samarbeidId = call.samarbeidId ?: return@get call.sendFeil(IASamarbeidFeil.`ugyldig samarbeidId`)
 
-        either {
-            call.eierEllerFølgerAvSak(
-                adGrupper = adGrupper,
-                iaSakService = iaSakService,
-                iaTeamService = iaTeamService,
-            ).bind()
-            val iaSak = iaSakService.hentIASakDto(saksnummer = saksnummer).bind()
-            ensure(iaSak.orgnr == orgnummer) { IASakError.`ugyldig orgnummer` }
-            iaSamarbeidService.hentSamarbeid(saksnummer = saksnummer, samarbeidId = samarbeidId).bind()
-            målService.hentSamarbeidsmål(samarbeidId = samarbeidId).bind()
+        call.somSaksbehandler(adGrupper = adGrupper) { _ ->
+            either {
+                val iaSak = iaSakService.hentIASakDto(saksnummer = saksnummer).bind()
+                ensure(iaSak.orgnr == orgnummer) { IASakError.`ugyldig orgnummer` }
+                iaSamarbeidService.hentSamarbeid(saksnummer = saksnummer, samarbeidId = samarbeidId).bind()
+                målService.hentSamarbeidsmål(samarbeidId = samarbeidId).bind()
+            }
         }.also {
             auditLog.auditloggEither(
                 call = call,
