@@ -17,6 +17,7 @@ data class SalesforceAktivitet(
     val møteSlutt: ZonedDateTime?,
     val status: AktivitetsStatus?,
     val emne: String?,
+    val eier: String?,
 ) {
     companion object {
         enum class AktivitetsType {
@@ -49,4 +50,5 @@ internal fun SalesforceAktivitetDto.tilDomene() =
             if (it.isBlank()) null else SalesforceAktivitet.Companion.AktivitetsStatus.valueOf(it)
         },
         emne = Subject__c,
+        eier = OwnerNavIdent__c,
     )
