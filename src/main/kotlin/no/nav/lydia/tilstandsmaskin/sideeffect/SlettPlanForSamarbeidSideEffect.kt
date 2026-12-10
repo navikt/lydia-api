@@ -20,11 +20,13 @@ import no.nav.lydia.tilstandsmaskin.sideeffect.transactional.SamarbeidsplanTrans
 import no.nav.lydia.tilstandsmaskin.sideeffect.transactional.SamarbeidsplanTransactional.Companion.settPlanTilSlettet
 import no.nav.lydia.tilstandsmaskin.sideeffect.transactional.TilstandVirksomhetTransactional.Companion.lagreEllerOppdaterVirksomhetTilstand
 import java.time.LocalDateTime
+import java.util.UUID
 
 class SlettPlanForSamarbeidSideEffect(
     val orgnummer: String,
     val saksnummer: String,
     val samarbeidId: Int,
+    val planId: UUID,
     val saksbehandler: NavAnsattMedSaksbehandlerRolle,
     val navEnhet: NavEnhet,
 ) : SideEffect<Plan>() {
@@ -32,6 +34,7 @@ class SlettPlanForSamarbeidSideEffect(
     override fun apply(): Either<Feil, Plan> =
         nyFlytService.validerSlettingAvSamarbeidsplan(
             samarbeidId = samarbeidId,
+            planId = planId,
         ).map { plan ->
             Transaction(nyFlytService.dataSource).transactional {
                 val slettetPlan = settPlanTilSlettet(planId = plan.id)

@@ -10,6 +10,7 @@ import kotlinx.datetime.plus
 import kotlinx.datetime.toKotlinLocalDate
 import kotlinx.serialization.json.Json
 import no.nav.lydia.Topic
+import no.nav.lydia.api.v1.NY_FLYT_API_PATH
 import no.nav.lydia.container.ny.flyt.NyFlytTestUtils
 import no.nav.lydia.container.ny.flyt.NyFlytTestUtils.Companion.endreStatusPåUndertemaISamarbeidsplan
 import no.nav.lydia.container.ny.flyt.NyFlytTestUtils.Companion.endreTema
@@ -23,20 +24,27 @@ import no.nav.lydia.container.ny.flyt.NyFlytTestUtils.Companion.vurderVirksomhet
 import no.nav.lydia.helper.PlanHelper.Companion.SLUTT_DATO
 import no.nav.lydia.helper.PlanHelper.Companion.START_DATO
 import no.nav.lydia.helper.PlanHelper.Companion.antallInnholdMedStatus
+import no.nav.lydia.helper.PlanHelper.Companion.hentPlan
 import no.nav.lydia.helper.PlanHelper.Companion.hentPlanMal
 import no.nav.lydia.helper.PlanHelper.Companion.inkluderAlt
 import no.nav.lydia.helper.PlanHelper.Companion.opprettSamarbeidsplan
 import no.nav.lydia.helper.PlanHelper.Companion.tilRequest
 import no.nav.lydia.helper.SakHelper.Companion.hentSamarbeidshistorikkNyFlyt
 import no.nav.lydia.helper.SakHelper.Companion.leggTilFolger
+import no.nav.lydia.helper.TestContainerHelper.Companion.applikasjon
 import no.nav.lydia.helper.TestContainerHelper.Companion.authContainerHelper
 import no.nav.lydia.helper.TestContainerHelper.Companion.kafkaContainerHelper
+import no.nav.lydia.helper.TestContainerHelper.Companion.performDelete
 import no.nav.lydia.helper.TestContainerHelper.Companion.postgresContainerHelper
+import no.nav.lydia.helper.tilSingelRespons
 import no.nav.lydia.integrasjoner.salesforce.aktiviteter.SalesforceAktivitetDto
 import no.nav.lydia.samarbeid.IASamarbeid
+import no.nav.lydia.samarbeid.IASamarbeidDto
+import no.nav.lydia.samarbeid.IASamarbeidRepository
 import no.nav.lydia.samarbeidsperiode.IASak
 import no.nav.lydia.samarbeidsperiode.IASakshendelseType
 import no.nav.lydia.samarbeidsplan.InnholdMalDto
+import no.nav.lydia.samarbeidsplan.Plan
 import no.nav.lydia.samarbeidsplan.PlanDto
 import no.nav.lydia.samarbeidsplan.PlanMalDto
 import no.nav.lydia.samarbeidsplan.PlanUndertema
@@ -49,6 +57,7 @@ import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
 import java.util.UUID
 import kotlin.test.Test
+import kotlin.test.fail
 
 class NyFlytSamarbeidsplanTest {
     companion object {
@@ -340,16 +349,47 @@ class NyFlytSamarbeidsplanTest {
     }
 
     @Test
-    fun `Tilstand og status er uendret etter sletting av samarbeidsplan`() {
+    fun `Saksavgrenset endepunkt avslår slett-plan request på feil samarbeidsperiode (saksnummer)`() {
+        val førsteSakMedPlan = vurderVirksomhet()
+        førsteSakMedPlan.leggTilFolger(authContainerHelper.saksbehandler1.token)
+        val samarbeid = førsteSakMedPlan.opprettSamarbeid()
+        samarbeid.opprettSamarbeidsplan(orgnr = førsteSakMedPlan.orgnr, planMal = hentPlanMal())
+
+
+        val annenSakMedPlan = vurderVirksomhet()
+        annenSakMedPlan.leggTilFolger(authContainerHelper.saksbehandler1.token)
+        val annetSamarbeid = annenSakMedPlan.opprettSamarbeid()
+        val andrePlan = annetSamarbeid.opprettSamarbeidsplan(orgnr = annenSakMedPlan.orgnr, planMal = hentPlanMal())
+
+        shouldFailWithMessage("HTTP 400 Bad Request: Ugyldig saksnummer") {
+            applikasjon.performDelete(
+                "$NY_FLYT_API_PATH/virksomhet/${annenSakMedPlan.orgnr}/samarbeidsperiode/${førsteSakMedPlan.saksnummer}/samarbeid/${annetSamarbeid.id}/plan/${andrePlan.id}"
+            )
+                .authentication().bearer(authContainerHelper.saksbehandler1.token)
+                .tilSingelRespons<IASamarbeidDto>()
+                .third.fold(
+                    success = { respons -> respons },
+                    failure = { fail(it.message) },
+                )
+        }
+        annenSakMedPlan.hentPlan().status shouldBe IASamarbeid.Status.AKTIV
+    }
+
+    @Test
+    fun `Sletter valgt samarbeidsplan uten å endre en annen plan på samme sak`() {
         val sak = vurderVirksomhet()
         sak.leggTilFolger(authContainerHelper.saksbehandler1.token)
         val samarbeid = sak.opprettSamarbeid()
         val plan = samarbeid.opprettSamarbeidsplan(orgnr = sak.orgnr, planMal = hentPlanMal())
         hentVirksomhetTilstand(orgnr = sak.orgnr).tilstand shouldBe VirksomhetIATilstand.VirksomhetHarAktiveSamarbeid
 
-        sak.opprettSamarbeid(samarbeidsnavn = "Helt nytt").opprettSamarbeidsplan(orgnr = sak.orgnr)
+        val annenPlanIEtAnnetSamarbeid = sak.opprettSamarbeid(samarbeidsnavn = "Helt nytt samarbeid").opprettSamarbeidsplan(orgnr = sak.orgnr)
 
-        samarbeid.slettSamarbeidsplan(orgnr = sak.orgnr, planId = plan.id)
+        val slettetPlan = samarbeid.slettSamarbeidsplan(orgnr = sak.orgnr, planId = plan.id)
+        slettetPlan.id shouldBe plan.id
+        slettetPlan.status shouldBe IASamarbeid.Status.SLETTET
+        hendelsestyperKobletTilSamarbeidsplan(planId = annenPlanIEtAnnetSamarbeid.id) shouldBe
+            listOf(IASakshendelseType.OPPRETT_SAMARBEIDSPLAN.name)
         hentVirksomhetTilstand(orgnr = sak.orgnr).tilstand shouldBe VirksomhetIATilstand.VirksomhetHarAktiveSamarbeid
     }
 
