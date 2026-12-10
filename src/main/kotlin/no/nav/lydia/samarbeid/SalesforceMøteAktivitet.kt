@@ -19,6 +19,7 @@ data class SalesforceMøteAktivitet(
     val møteSlutt: LocalDateTime,
     val emne: String?,
     val møteStatus: MøteStatus,
+    val rådgiver: String?,
 )
 
 enum class MøteStatus {
@@ -40,7 +41,7 @@ enum class MøteStatus {
 
 private fun ZonedDateTime.toKotlinLocalDateTime() = toLocalDateTime().toKotlinLocalDateTime()
 
-internal fun SalesforceAktivitet.tilMøte() =
+internal fun SalesforceAktivitet.tilMøte(hentNavnFraNavIdent: (String) -> String?) =
     takeIf { this.type == AktivitetsType.Møte }?.run {
         SalesforceMøteAktivitet(
             id = id,
@@ -50,5 +51,6 @@ internal fun SalesforceAktivitet.tilMøte() =
             møteSlutt = møteSlutt!!.toKotlinLocalDateTime(),
             emne = emne,
             møteStatus = MøteStatus.fraMøtetid(møteSlutt = møteSlutt),
+            rådgiver = eier?.let { hentNavnFraNavIdent(it) },
         )
     }
