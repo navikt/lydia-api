@@ -266,6 +266,10 @@ enum class Topic(
         navn = "team-dialog.employer-activity",
         konsumentGruppe = "lydia-api-salesforce-aktivitet-consumer",
     ),
+    SALESFORCE_AKTIVITET_REIMPORT_TOPIC(
+        navn = "team-dialog.employer-activity",
+        konsumentGruppe = "lydia-api-salesforce-aktivitet-reimport-consumer",
+    ),
     DOKUMENT_PUBLISERING_TOPIC(
         navn = "pia.dokument-publisering-v1",
         konsumentGruppe = "dokument-publisering-producer",

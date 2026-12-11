@@ -98,8 +98,6 @@ class VirksomhetService(
         }
     }
 
-    fun finnVirksomheterMedIkkeAktuellStatus() = virksomhetRepository.finnVirksomheterMedIkkeAktuellStatus()
-
     fun oppdaterStatusTilVirksomhetTilSlettetEllerFjernet(oppdateringVirksomhet: BrregOppdateringConsumer.OppdateringVirksomhet): Either<Feil, Unit> =
         either {
             when (val avregistrering = hentAvregistreringstype(oppdateringVirksomhet.endringstype)) {
