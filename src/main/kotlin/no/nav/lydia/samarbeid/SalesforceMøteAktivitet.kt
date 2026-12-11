@@ -1,14 +1,17 @@
 package no.nav.lydia.samarbeid
 
 import kotlinx.datetime.LocalDateTime
-import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toKotlinLocalDateTime
-import kotlinx.datetime.toLocalDateTime
 import kotlinx.serialization.Serializable
 import no.nav.lydia.integrasjoner.salesforce.aktiviteter.SalesforceAktivitet
 import no.nav.lydia.integrasjoner.salesforce.aktiviteter.SalesforceAktivitet.Companion.AktivitetsType
 import java.time.ZonedDateTime
-import kotlin.time.Clock
+
+@Serializable
+data class Rådgiver(
+    val navIdent: String,
+    val navn: String?,
+)
 
 @Serializable
 data class SalesforceMøteAktivitet(
@@ -19,7 +22,7 @@ data class SalesforceMøteAktivitet(
     val møteSlutt: LocalDateTime,
     val emne: String?,
     val møteStatus: MøteStatus,
-    val rådgiver: String?,
+    val rådgiver: Rådgiver?,
 )
 
 enum class MøteStatus {
@@ -51,6 +54,11 @@ internal fun SalesforceAktivitet.tilMøte(hentNavnFraNavIdent: (String) -> Strin
             møteSlutt = møteSlutt!!.toKotlinLocalDateTime(),
             emne = emne,
             møteStatus = MøteStatus.fraMøtetid(møteSlutt = møteSlutt),
-            rådgiver = eier?.let { hentNavnFraNavIdent(it) } ?: eier,
+            rådgiver = eier?.let {
+                Rådgiver(
+                    navIdent = it,
+                    navn = hentNavnFraNavIdent(it),
+                )
+            },
         )
     }
