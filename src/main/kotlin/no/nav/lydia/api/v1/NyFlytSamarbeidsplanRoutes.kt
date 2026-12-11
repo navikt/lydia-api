@@ -1,6 +1,7 @@
 package no.nav.lydia.api.v1
 
 import arrow.core.Either
+import arrow.core.flatMap
 import arrow.core.left
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.application.ApplicationCall
@@ -64,19 +65,17 @@ fun Route.nyFlytSamarbeidsplan(
     azureService: AzureService,
 ) {
     suspend fun <T> ApplicationCall.somEierEllerFølgerAvSakMedNavenhet(
-        iaSakService: IASakService,
-        iaTeamService: IATeamService,
-        adGrupper: ADGrupper,
+        samarbeidId: Int,
         block: (NavAnsatt.NavAnsattMedSaksbehandlerRolle, NavEnhet, String, String) -> Either<Feil, T>,
     ): Either<Feil, T> =
         somSaksbehandlerMedNavenhet(adGrupper, azureService) { saksbehandler, navEnhet ->
             val orgnummer = orgnummer ?: return@somSaksbehandlerMedNavenhet IASakError.`ugyldig orgnummer`.left()
             val saksnummer = saksnummer ?: return@somSaksbehandlerMedNavenhet IASakError.`ugyldig saksnummer`.left()
-            val iaSak = iaSakService.hentIASakDto(saksnummer = saksnummer).getOrNull()
+            val iaSak = nyFlytService.hentSisteIASakDto(orgnummer)
                 ?: return@somSaksbehandlerMedNavenhet IASakError.`ugyldig saksnummer`.left()
 
-            if (iaSak.orgnr != orgnummer) {
-                IASakError.`ugyldig orgnummer`.left()
+            if (iaSak.saksnummer != saksnummer) {
+                IASakError.`ugyldig saksnummer`.left()
             } else if (!iaTeamService.erEierEllerFølgerAvSak(
                     saksnummer = iaSak.saksnummer,
                     eierAvSak = iaSak.eidAv,
@@ -85,11 +84,13 @@ fun Route.nyFlytSamarbeidsplan(
             ) {
                 IASakError.`er ikke følger eller eier av sak`.left()
             } else {
-                block(saksbehandler, navEnhet, orgnummer, saksnummer)
+                iASamarbeidService.hentSamarbeid(saksnummer = iaSak.saksnummer, samarbeidId = samarbeidId).flatMap {
+                    block(saksbehandler, navEnhet, iaSak.orgnr, iaSak.saksnummer)
+                }
             }
         }
 
-    fun tilstandsmaskin(orgnr: String) =
+    fun tilstandsmaskin(orgnr: String, saksnummer: String) =
         TilstandsmaskinBuilder.medKontekst(
             fiaKontekst = FiaKontekst(
                 iaSakService = iaSakService,
@@ -98,23 +99,21 @@ fun Route.nyFlytSamarbeidsplan(
                 dokumentPubliseringService = dokumentPubliseringService,
                 planService = planService,
                 tilstandVirksomhetRepository = tilstandVirksomhetRepository,
-                saksnummer = nyFlytService.hentSisteIASakDto(orgnr)?.saksnummer,
+                saksnummer = saksnummer,
             ),
         ).build(orgnr)
 
     // Opprett samarbeidsplan
     post("$NY_FLYT_API_PATH/virksomhet/{orgnummer}/samarbeidsperiode/{saksnummer}/samarbeid/{samarbeidId}/plan") {
         val orgnrUrlParameter = call.orgnummer ?: return@post call.sendFeil(IASakError.`ugyldig orgnummer`)
-        val saksnummerUrlParameter = call.saksnummer ?: return@post call.sendFeil(IASakError.`ugyldig orgnummer`)
+        val saksnummerUrlParameter = call.saksnummer ?: return@post call.sendFeil(IASakError.`ugyldig saksnummer`)
         val samarbeidId = call.samarbeidId ?: return@post call.sendFeil(IASamarbeidFeil.`ugyldig samarbeidId`)
         val planMalDto = call.receive<PlanMalDto>()
 
         call.somEierEllerFølgerAvSakMedNavenhet(
-            iaSakService = iaSakService,
-            iaTeamService = iaTeamService,
-            adGrupper = adGrupper,
-        ) { saksbehandler, navEnhet, orgnr, _ ->
-            val konsekvens = tilstandsmaskin(orgnr).prosesserHendelse(
+            samarbeidId = samarbeidId,
+        ) { saksbehandler, navEnhet, orgnr, saksnummer ->
+            val konsekvens = tilstandsmaskin(orgnr, saksnummer).prosesserHendelse(
                 hendelse = OpprettPlanForSamarbeid(
                     orgnr = orgnr,
                     saksbehandler = saksbehandler,
@@ -142,20 +141,18 @@ fun Route.nyFlytSamarbeidsplan(
     // Oppdater hele samarbeidsplan (dvs oppdaterer alle tema og undertema i planen)
     put("$NY_FLYT_API_PATH/virksomhet/{orgnummer}/samarbeidsperiode/{saksnummer}/samarbeid/{samarbeidId}/plan/{planId}") {
         val orgnrUrlParameter = call.orgnummer ?: return@put call.sendFeil(IASakError.`ugyldig orgnummer`)
-        val saksnummerUrlParameter = call.saksnummer ?: return@put call.sendFeil(IASakError.`ugyldig orgnummer`)
+        val saksnummerUrlParameter = call.saksnummer ?: return@put call.sendFeil(IASakError.`ugyldig saksnummer`)
         val samarbeidId = call.samarbeidId ?: return@put call.sendFeil(IASamarbeidFeil.`ugyldig samarbeidId`)
         val planId: UUID = call.planId ?: return@put call.sendFeil(Feil(feilmelding = "Ugyldig planId", httpStatusCode = HttpStatusCode.BadRequest))
         val endringer = call.receive<List<EndreTemaRequest>>()
 
         call.somEierEllerFølgerAvSakMedNavenhet(
-            iaSakService = iaSakService,
-            iaTeamService = iaTeamService,
-            adGrupper = adGrupper,
-        ) { saksbehandler, navEnhet, orgnr, _ ->
-            val konsekvens = tilstandsmaskin(orgnr).prosesserHendelse(
+            samarbeidId = samarbeidId,
+        ) { saksbehandler, navEnhet, orgnr, saksnummer ->
+            val konsekvens = tilstandsmaskin(orgnr, saksnummer).prosesserHendelse(
                 hendelse = OppdaterPlanForSamarbeid(
                     orgnr = orgnr,
-                    saksnummer = saksnummerUrlParameter,
+                    saksnummer = saksnummer,
                     samarbeidId = samarbeidId,
                     planId = planId,
                     endringer = endringer,
@@ -182,7 +179,7 @@ fun Route.nyFlytSamarbeidsplan(
     // Oppdater et tema i samarbeidsplan
     put("$NY_FLYT_API_PATH/virksomhet/{orgnummer}/samarbeidsperiode/{saksnummer}/samarbeid/{samarbeidId}/plan/{planId}/tema/{temaId}") {
         val orgnrUrlParameter = call.orgnummer ?: return@put call.sendFeil(IASakError.`ugyldig orgnummer`)
-        val saksnummerUrlParameter = call.saksnummer ?: return@put call.sendFeil(IASakError.`ugyldig orgnummer`)
+        val saksnummerUrlParameter = call.saksnummer ?: return@put call.sendFeil(IASakError.`ugyldig saksnummer`)
         val samarbeidId = call.samarbeidId ?: return@put call.sendFeil(IASamarbeidFeil.`ugyldig samarbeidId`)
         val planId: UUID = call.planId ?: return@put call.sendFeil(Feil(feilmelding = "Ugyldig planId", httpStatusCode = HttpStatusCode.BadRequest))
         val temaId = call.temaId ?: return@put call.sendFeil(
@@ -194,14 +191,12 @@ fun Route.nyFlytSamarbeidsplan(
         val endringer = call.receive<List<EndreUndertemaRequest>>()
 
         call.somEierEllerFølgerAvSakMedNavenhet(
-            iaSakService = iaSakService,
-            iaTeamService = iaTeamService,
-            adGrupper = adGrupper,
-        ) { saksbehandler, navEnhet, orgnr, _ ->
-            val konsekvens = tilstandsmaskin(orgnr).prosesserHendelse(
+            samarbeidId = samarbeidId,
+        ) { saksbehandler, navEnhet, orgnr, saksnummer ->
+            val konsekvens = tilstandsmaskin(orgnr, saksnummer).prosesserHendelse(
                 hendelse = OppdaterTemaIPlanForSamarbeid(
                     orgnr = orgnr,
-                    saksnummer = saksnummerUrlParameter,
+                    saksnummer = saksnummer,
                     samarbeidId = samarbeidId,
                     planId = planId,
                     temaId = temaId,
@@ -231,7 +226,7 @@ fun Route.nyFlytSamarbeidsplan(
         "$NY_FLYT_API_PATH/virksomhet/{orgnummer}/samarbeidsperiode/{saksnummer}/samarbeid/{samarbeidId}/plan/{planId}/tema/{temaId}/undertema/{undertemaId}/status",
     ) {
         val orgnrUrlParameter = call.orgnummer ?: return@put call.sendFeil(IASakError.`ugyldig orgnummer`)
-        val saksnummerUrlParameter = call.saksnummer ?: return@put call.sendFeil(IASakError.`ugyldig orgnummer`)
+        val saksnummerUrlParameter = call.saksnummer ?: return@put call.sendFeil(IASakError.`ugyldig saksnummer`)
         val samarbeidId = call.samarbeidId ?: return@put call.sendFeil(IASamarbeidFeil.`ugyldig samarbeidId`)
         val planId: UUID = call.planId ?: return@put call.sendFeil(Feil(feilmelding = "Ugyldig planId", httpStatusCode = HttpStatusCode.BadRequest))
         val temaId = call.temaId ?: return@put call.sendFeil(
@@ -249,14 +244,12 @@ fun Route.nyFlytSamarbeidsplan(
         val nyStatus = call.receive<PlanUndertema.Status>()
 
         call.somEierEllerFølgerAvSakMedNavenhet(
-            iaSakService = iaSakService,
-            iaTeamService = iaTeamService,
-            adGrupper = adGrupper,
-        ) { saksbehandler, navEnhet, orgnr, _ ->
-            val konsekvens = tilstandsmaskin(orgnr).prosesserHendelse(
+            samarbeidId = samarbeidId,
+        ) { saksbehandler, navEnhet, orgnr, saksnummer ->
+            val konsekvens = tilstandsmaskin(orgnr, saksnummer).prosesserHendelse(
                 hendelse = EndreStatusPåUndertemaISamarbeidsplan(
                     orgnr = orgnr,
-                    saksnummer = saksnummerUrlParameter,
+                    saksnummer = saksnummer,
                     samarbeidId = samarbeidId,
                     planId = planId,
                     temaId = temaId,
@@ -285,18 +278,18 @@ fun Route.nyFlytSamarbeidsplan(
     // Slett samarbeidsplan
     delete("$NY_FLYT_API_PATH/virksomhet/{orgnummer}/samarbeidsperiode/{saksnummer}/samarbeid/{samarbeidId}/plan/{planId}") {
         val orgnrUrlParameter = call.orgnummer ?: return@delete call.sendFeil(IASakError.`ugyldig orgnummer`)
-        val saksnummerUrlParameter = call.saksnummer ?: return@delete call.sendFeil(IASakError.`ugyldig orgnummer`)
+        val saksnummerUrlParameter = call.saksnummer ?: return@delete call.sendFeil(IASakError.`ugyldig saksnummer`)
         val samarbeidId = call.samarbeidId ?: return@delete call.sendFeil(IASamarbeidFeil.`ugyldig samarbeidId`)
+        val planId: UUID = call.planId ?: return@delete call.sendFeil(Feil(feilmelding = "Ugyldig planId", httpStatusCode = HttpStatusCode.BadRequest))
 
         call.somEierEllerFølgerAvSakMedNavenhet(
-            iaSakService = iaSakService,
-            iaTeamService = iaTeamService,
-            adGrupper = adGrupper,
-        ) { saksbehandler, navEnhet, orgnr, _ ->
-            val konsekvens = tilstandsmaskin(orgnr).prosesserHendelse(
+            samarbeidId = samarbeidId,
+        ) { saksbehandler, navEnhet, orgnr, saksnummer ->
+            val konsekvens = tilstandsmaskin(orgnr, saksnummer).prosesserHendelse(
                 hendelse = SlettPlanForSamarbeid(
                     orgnr = orgnr,
                     samarbeidId = samarbeidId,
+                    planId = planId,
                     saksbehandler = saksbehandler,
                     navEnhet = navEnhet,
                 ),

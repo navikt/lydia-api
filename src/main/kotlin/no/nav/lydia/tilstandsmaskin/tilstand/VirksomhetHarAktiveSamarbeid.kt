@@ -245,6 +245,7 @@ object VirksomhetHarAktiveSamarbeid : Tilstand() { // AKTIV
                     orgnummer = hendelse.orgnr,
                     saksnummer = fiaKontekst.saksnummer!!,
                     samarbeidId = hendelse.samarbeidId,
+                    planId = hendelse.planId,
                     saksbehandler = hendelse.saksbehandler,
                     navEnhet = hendelse.navEnhet,
                 )

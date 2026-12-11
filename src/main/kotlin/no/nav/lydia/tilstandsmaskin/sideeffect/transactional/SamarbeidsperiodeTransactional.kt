@@ -229,6 +229,15 @@ class SamarbeidsperiodeTransactional {
         }
 
         context(tx: TransactionalSession)
+        fun hentSakDto(saksnummer: String): IASakDto? =
+            tx.run(
+                queryOf(
+                    "SELECT * FROM ia_sak WHERE saksnummer = :saksnummer",
+                    mapOf("saksnummer" to saksnummer),
+                ).map { mapRowToIASakDto(it) }.asSingle,
+            )
+
+        context(tx: TransactionalSession)
         fun hentSisteIASakDto(orgnummer: String): IASakDto? =
             tx.run(
                 queryOf(
