@@ -52,7 +52,7 @@ class WiremockContainerHelper {
             "GOOGLE_APPLICATION_CREDENTIALS" to GEMINI_ADC_STI,
         )
 
-    //TODO: sjekk dette for om vi trenger hardkodet verdier eller om vi kan hente ADC direkte gjennom GCP
+    // TODO: sjekk dette for om vi trenger hardkodet verdier eller om vi kan hente ADC direkte gjennom GCP
     fun geminiAdc() =
         """
         {

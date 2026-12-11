@@ -49,7 +49,7 @@ class GeminiKlient(
         private val BLOKKERT = setOf("SAFETY", "BLOCKLIST", "PROHIBITED_CONTENT", SPII)
     }
 
-    //Definiere hva som skal logges
+    // Definiere hva som skal logges
     private val log = LoggerFactory.getLogger(this::class.java)
 
     private val json = Json {
@@ -66,7 +66,6 @@ class GeminiKlient(
     private val url =
         "${config.endpoint.trimEnd('/')}/v1/projects/${config.project}/locations/${config.location}" +
             "/publishers/google/models/${config.model}:generateContent"
-
 
     suspend fun genererJson(
         systemInstruks: String,
@@ -102,11 +101,12 @@ class GeminiKlient(
 
     private suspend fun tolkRespons(respons: HttpResponse): Either<Feil, GeminiResultat> =
         when (respons.status) {
-            HttpStatusCode.OK ->
+            HttpStatusCode.OK -> {
                 Either
                     .catch { json.decodeFromString<GeminiSvar>(respons.bodyAsText()) }
                     .mapLeft { KiFeil.`ugyldig svar fra KI` }
                     .flatMap { it.tilResultat() }
+            }
 
             HttpStatusCode.TooManyRequests -> {
                 log.warn("Gemini svarte med 429 For mange forespørsler")
@@ -119,7 +119,6 @@ class GeminiKlient(
             }
         }
 
-    
     private fun GeminiSvar.tilResultat(): Either<Feil, GeminiResultat> {
         promptFeedback?.blockReason?.let {
             return GeminiResultat.Blokkert(årsak = it, erSensitivPersonopplysning = false).right()
@@ -128,7 +127,7 @@ class GeminiKlient(
         val kandidat = candidates.firstOrNull() ?: return KiFeil.`ugyldig svar fra KI`.left()
 
         return when (val finishReason = kandidat.finishReason) {
-            "STOP" ->
+            "STOP" -> {
                 kandidat.content
                     ?.parts
                     ?.filterNot { it.thought == true }
@@ -136,10 +135,12 @@ class GeminiKlient(
                     ?.takeIf { it.isNotBlank() }
                     ?.let { GeminiResultat.Svar(tekst = it).right() }
                     ?: KiFeil.`ugyldig svar fra KI`.left()
+            }
 
-            in BLOKKERT ->
+            in BLOKKERT -> {
                 finishReason?.let { GeminiResultat.Blokkert(årsak = it, erSensitivPersonopplysning = it == SPII).right() }
                     ?: KiFeil.`ugyldig svar fra KI`.left()
+            }
 
             // MAX_TOKENS og ukjente verdier
             else -> {

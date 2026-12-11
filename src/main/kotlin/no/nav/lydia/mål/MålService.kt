@@ -16,7 +16,7 @@ class MålService(
 ) {
     private val log = LoggerFactory.getLogger(this::class.java)
 
-    //TODO: Slett felles hent
+    // TODO: Slett felles hent
     fun hent(samarbeidId: Int): Either<Feil, MålDto> =
         Either.catch {
             Transaction(dataSource).transactional { hentMål(samarbeidId) }

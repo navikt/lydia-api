@@ -46,8 +46,8 @@ fun Route.mål(
     adGrupper: ADGrupper,
     auditLog: AuditLog,
 ) {
-    //TODO: slette felles GET når vi er ferdig med overgang til separate GET for sykefraværsmål og mål for samarbeidet
-    //Hent sykefraværsmål og mål for samarbeidet
+    // TODO: slette felles GET når vi er ferdig med overgang til separate GET for sykefraværsmål og mål for samarbeidet
+    // Hent sykefraværsmål og mål for samarbeidet
     get(MÅL_PATH) {
         val orgnummer = call.orgnummer ?: return@get call.sendFeil(IASakError.`ugyldig orgnummer`)
         val saksnummer = call.saksnummer ?: return@get call.sendFeil(IASakError.`ugyldig saksnummer`)
