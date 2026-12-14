@@ -15,6 +15,7 @@ salesforceApiHost: navdialog.my.salesforce.com
 journalpostHost: dokarkiv.prod-fss-pub.nais.io
 journalpostApi: https://dokarkiv.prod-fss-pub.nais.io/rest/journalpostapi/v1/journalpost
 journalpostOboScope: api://prod-fss.teamdokumenthandtering.dokarkiv/.default
+geminiProject: pia-prod-85b2
 db_flags:
   cloudsql.enable_pgaudit: "true"
   pgaudit.log: 'write,ddl,role'
