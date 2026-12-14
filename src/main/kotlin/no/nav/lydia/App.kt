@@ -726,16 +726,14 @@ private fun Application.lydiaRestApi(
                     ),
                 )
             }
-            if (naisEnv.miljø != NaisEnvironment.Companion.Environment.`PROD-GCP`) {
-                mål(
-                    målService = MålService(dataSource = dataSource),
-                    iaSakService = iaSakService,
-                    iaSamarbeidService = samarbeidService,
-                    iaTeamService = iaTeamService,
-                    adGrupper = naisEnv.security.adGrupper,
-                    auditLog = auditLog,
-                )
-            }
+            mål(
+                målService = MålService(dataSource = dataSource),
+                iaSakService = iaSakService,
+                iaSamarbeidService = samarbeidService,
+                iaTeamService = iaTeamService,
+                adGrupper = naisEnv.security.adGrupper,
+                auditLog = auditLog,
+            )
         }
     }
 }
