@@ -9,9 +9,9 @@ val opentelemetryLogbackMdcVersion = "2.34.0-alpha"
 
 plugins {
     // Apply the org.jetbrains.kotlin.jvm Plugin to add support for Kotlin.
-    kotlin("jvm") version "2.4.21"
+    kotlin("jvm") version "2.5.0"
     // Skru json-serialisering
-    kotlin("plugin.serialization") version "2.4.21"
+    kotlin("plugin.serialization") version "2.5.0"
     // Apply the application plugin to add support for building a CLI application in Java.
     id("application")
 }
@@ -77,7 +77,7 @@ dependencies {
     implementation("io.arrow-kt:arrow-core:2.3.0.1")
 
     // Google-auth for Vertex AI (Application Default Credentials)
-    implementation("com.google.auth:google-auth-library-oauth2-http:1.58.0")
+    implementation("com.google.auth:google-auth-library-oauth2-http:1.59.0")
 
     // audit log
     implementation("com.papertrailapp:logback-syslog4j:1.0.0")
@@ -106,7 +106,7 @@ dependencies {
     testImplementation("org.wiremock:wiremock-standalone:3.13.2")
 
     // Autentisering
-    testImplementation("no.nav.security:mock-oauth2-server:6.1.5")
+    testImplementation("no.nav.security:mock-oauth2-server:7.0.2")
 
     constraints {
         implementation("org.xerial.snappy:snappy-java") {
