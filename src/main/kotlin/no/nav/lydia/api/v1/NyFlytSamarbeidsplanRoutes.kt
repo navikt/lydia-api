@@ -90,18 +90,20 @@ fun Route.nyFlytSamarbeidsplan(
             }
         }
 
-    fun tilstandsmaskin(orgnr: String, saksnummer: String) =
-        TilstandsmaskinBuilder.medKontekst(
-            fiaKontekst = FiaKontekst(
-                iaSakService = iaSakService,
-                iASamarbeidService = iASamarbeidService,
-                nyFlytService = nyFlytService,
-                dokumentPubliseringService = dokumentPubliseringService,
-                planService = planService,
-                tilstandVirksomhetRepository = tilstandVirksomhetRepository,
-                saksnummer = saksnummer,
-            ),
-        ).build(orgnr)
+    fun tilstandsmaskin(
+        orgnr: String,
+        saksnummer: String,
+    ) = TilstandsmaskinBuilder.medKontekst(
+        fiaKontekst = FiaKontekst(
+            iaSakService = iaSakService,
+            iASamarbeidService = iASamarbeidService,
+            nyFlytService = nyFlytService,
+            dokumentPubliseringService = dokumentPubliseringService,
+            planService = planService,
+            tilstandVirksomhetRepository = tilstandVirksomhetRepository,
+            saksnummer = saksnummer,
+        ),
+    ).build(orgnr)
 
     // Opprett samarbeidsplan
     post("$NY_FLYT_API_PATH/virksomhet/{orgnummer}/samarbeidsperiode/{saksnummer}/samarbeid/{samarbeidId}/plan") {

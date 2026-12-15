@@ -465,7 +465,10 @@ class NyFlytService(
             plan
         }
 
-    fun validerSlettingAvSamarbeidsplan(samarbeidId: Int, planId: UUID): Either<Feil, Plan> =
+    fun validerSlettingAvSamarbeidsplan(
+        samarbeidId: Int,
+        planId: UUID,
+    ): Either<Feil, Plan> =
         either {
             val plan = planService.hentPlan(samarbeidId = samarbeidId).bind()
             ensure(plan.id == planId) {
