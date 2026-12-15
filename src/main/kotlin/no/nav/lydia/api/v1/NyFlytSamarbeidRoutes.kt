@@ -30,6 +30,7 @@ import no.nav.lydia.samarbeidsperiode.IASakError
 import no.nav.lydia.samarbeidsperiode.IASakService
 import no.nav.lydia.samarbeidsplan.PlanService
 import no.nav.lydia.samarbeidsplan.SamarbeidDto
+import no.nav.lydia.tilgangskontroll.somLesebruker
 import no.nav.lydia.tilgangskontroll.somSaksbehandler
 import no.nav.lydia.tilgangskontroll.somSaksbehandlerMedNavenhet
 import no.nav.lydia.tilstandsmaskin.FiaKontekst
@@ -232,7 +233,7 @@ fun Route.nyFlytSamarbeid(
     get("$NY_FLYT_API_PATH/virksomhet/{orgnummer}/samarbeidsperiode/{saksnummer}/samarbeid/{samarbeidId}/salesforce-aktiviteter") {
         val saksnummer = call.saksnummer ?: return@get call.sendFeil(IASakError.`ugyldig saksnummer`)
         val samarbeidId = call.samarbeidId ?: return@get call.sendFeil(IASamarbeidFeil.`ugyldig samarbeidId`)
-        call.somSaksbehandler(adGrupper = adGrupper) {
+        call.somLesebruker(adGrupper = adGrupper) {
             iASamarbeidService.hentSalesforceAktiviteter(
                 saksnummer = saksnummer,
                 samarbeidId = samarbeidId,
