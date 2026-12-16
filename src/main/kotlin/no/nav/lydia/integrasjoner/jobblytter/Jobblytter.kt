@@ -25,7 +25,10 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import no.nav.lydia.Kafka
 import no.nav.lydia.Topic
+import no.nav.lydia.appstatus.HelseMonitor
 import no.nav.lydia.integrasjoner.kartlegging.MaskineltFullførKartleggingEtterFrist
+import no.nav.lydia.integrasjoner.salesforce.aktiviteter.SalesforceAktivitetReimportConsumer
+import no.nav.lydia.integrasjoner.salesforce.aktiviteter.SalesforceAktivitetService
 import no.nav.lydia.integrasjoner.ssb.NæringsDownloader
 import no.nav.lydia.kartlegging.SpørreundersøkelseBigqueryEksporterer
 import no.nav.lydia.prioritering.StatistikkViewOppdaterer
@@ -68,6 +71,7 @@ object Jobblytter : CoroutineScope {
     private lateinit var virksomhetService: VirksomhetService
     private lateinit var iaSakService: IASakService
     private lateinit var maskineltFullførKartleggingEtterFrist: MaskineltFullførKartleggingEtterFrist
+    private lateinit var salesforceAktivitetService: SalesforceAktivitetService
     private val topic = Topic.JOBBLYTTER_TOPIC
 
     override val coroutineContext: CoroutineContext
@@ -91,6 +95,7 @@ object Jobblytter : CoroutineScope {
         virksomhetService: VirksomhetService,
         iaSakService: IASakService,
         maskineltFullførKartleggingEtterFrist: MaskineltFullførKartleggingEtterFrist,
+        salesforceAktivitetService: SalesforceAktivitetService,
     ) {
         logger.info("Creating kafka consumer job for ${topic.navn}")
         job = Job()
@@ -113,6 +118,7 @@ object Jobblytter : CoroutineScope {
         this.virksomhetService = virksomhetService
         this.iaSakService = iaSakService
         this.maskineltFullførKartleggingEtterFrist = maskineltFullførKartleggingEtterFrist
+        this.salesforceAktivitetService = salesforceAktivitetService
 
         logger.info("Created kafka consumer job for ${topic.navn}")
     }
@@ -153,12 +159,15 @@ object Jobblytter : CoroutineScope {
                                             if (jobInfo.parameter.isNullOrEmpty()) {
                                                 logger.warn("Forsøkte å starte jobb 'engangsJobb' med null/empty parameter. Avslutter")
                                             } else {
-                                                val tørrKjør = jobInfo.parameter != "GO!"
-                                                virksomhetService.finnVirksomheterMedIkkeAktuellStatus().forEach { ikkeAktuellVirksomhet ->
-                                                    logger.info("Saksnummer '${ikkeAktuellVirksomhet.saksnummer}'")
-                                                    if (!tørrKjør || ikkeAktuellVirksomhet.saksnummer == jobInfo.parameter) {
-                                                        virksomhetService.rettOppIIkkeAktuellStatus(ikkeAktuellVirksomhet)
-                                                    }
+                                                val dryRun = jobInfo.parameter != "GO!"
+                                                logger.info("Oppretter consumer for reimport av aktiviteter; dry run: $dryRun")
+                                                SalesforceAktivitetReimportConsumer().apply {
+                                                    create(
+                                                        kafka,
+                                                        salesforceAktivitetService = salesforceAktivitetService,
+                                                        dryRun = dryRun,
+                                                    )
+                                                    run()
                                                 }
                                             }
                                         }
