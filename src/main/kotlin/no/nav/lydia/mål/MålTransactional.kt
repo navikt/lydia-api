@@ -9,13 +9,6 @@ import kotliquery.queryOf
 class MålTransactional {
     companion object {
         context(tx: TransactionalSession)
-        fun hentMål(samarbeidId: Int): MålDto =
-            MålDto(
-                sykefraværsmål = hentSykefraværsmål(samarbeidId),
-                samarbeidsmål = hentSamarbeidsmål(samarbeidId),
-            )
-
-        context(tx: TransactionalSession)
         fun lagreSykefraværsmål(
             samarbeidId: Int,
             sykefraværsmål: List<SykefraværsmålDto>,

@@ -6,7 +6,6 @@ import arrow.core.left
 import arrow.core.right
 import kotliquery.TransactionalSession
 import no.nav.lydia.felles.Feil
-import no.nav.lydia.mål.MålTransactional.Companion.hentMål
 import no.nav.lydia.tilstandsmaskin.Transaction
 import org.slf4j.LoggerFactory
 import javax.sql.DataSource
@@ -15,15 +14,6 @@ class MålService(
     private val dataSource: DataSource,
 ) {
     private val log = LoggerFactory.getLogger(this::class.java)
-
-    //TODO: Slett felles hent
-    fun hent(samarbeidId: Int): Either<Feil, MålDto> =
-        Either.catch {
-            Transaction(dataSource).transactional { hentMål(samarbeidId) }
-        }.mapLeft {
-            log.error("Feil ved henting av mål for samarbeid $samarbeidId", it)
-            MålFeil.`feil ved henting av mål`
-        }
 
     fun hentSykefraværsmål(samarbeidId: Int): Either<Feil, List<SykefraværsmålDto>> =
         Either.catch {
@@ -41,59 +31,37 @@ class MålService(
             MålFeil.`feil ved henting av samarbeidsmål`
         }
 
-    fun lagre(
-        samarbeidId: Int,
-        mål: MålDto,
-        endretAv: String,
-    ): Either<Feil, MålDto> =
-        lagreOgHentMål(
-            samarbeidId = samarbeidId,
-            valider = {
-                validerSykefraværsmålMotLagrede(samarbeidId, mål.sykefraværsmål)
-                    ?: validerSamarbeidsmålMotLagrede(samarbeidId, mål.samarbeidsmål)
-            },
-            lagre = {
-                MålTransactional.lagreSykefraværsmål(samarbeidId, mål.sykefraværsmål, endretAv)
-                MålTransactional.lagreSamarbeidsmål(samarbeidId, mål.samarbeidsmål, endretAv)
-            },
-        )
-
     fun lagreSykefraværsmål(
         samarbeidId: Int,
         sykefraværsmål: List<SykefraværsmålDto>,
         endretAv: String,
-    ): Either<Feil, MålDto> =
-        lagreOgHentMål(
-            samarbeidId = samarbeidId,
-            valider = { validerSykefraværsmålMotLagrede(samarbeidId, sykefraværsmål) },
-            lagre = { MålTransactional.lagreSykefraværsmål(samarbeidId, sykefraværsmål, endretAv) },
-        )
+    ): Either<Feil, List<SykefraværsmålDto>> =
+        Either.catch {
+            Transaction(dataSource).transactional {
+                validerSykefraværsmålMotLagrede(samarbeidId, sykefraværsmål)?.left() ?: run {
+                    MålTransactional.lagreSykefraværsmål(samarbeidId, sykefraværsmål, endretAv)
+                    MålTransactional.hentSykefraværsmål(samarbeidId).right()
+                }
+            }
+        }.mapLeft {
+            log.error("Feil ved lagring av sykefraværsmål for samarbeid $samarbeidId", it)
+            MålFeil.`feil ved lagring av mål`
+        }.flatMap { it }
 
     fun lagreSamarbeidsmål(
         samarbeidId: Int,
         samarbeidsmål: List<SamarbeidsmålDto>,
         endretAv: String,
-    ): Either<Feil, MålDto> =
-        lagreOgHentMål(
-            samarbeidId = samarbeidId,
-            valider = { validerSamarbeidsmålMotLagrede(samarbeidId, samarbeidsmål) },
-            lagre = { MålTransactional.lagreSamarbeidsmål(samarbeidId, samarbeidsmål, endretAv) },
-        )
-
-    private fun lagreOgHentMål(
-        samarbeidId: Int,
-        valider: context(TransactionalSession) () -> Feil?,
-        lagre: context(TransactionalSession) () -> Unit,
-    ): Either<Feil, MålDto> =
+    ): Either<Feil, List<SamarbeidsmålDto>> =
         Either.catch {
             Transaction(dataSource).transactional {
-                valider()?.left() ?: run {
-                    lagre()
-                    hentMål(samarbeidId).right()
+                validerSamarbeidsmålMotLagrede(samarbeidId, samarbeidsmål)?.left() ?: run {
+                    MålTransactional.lagreSamarbeidsmål(samarbeidId, samarbeidsmål, endretAv)
+                    MålTransactional.hentSamarbeidsmål(samarbeidId).right()
                 }
             }
         }.mapLeft {
-            log.error("Feil ved lagring av mål for samarbeid $samarbeidId", it)
+            log.error("Feil ved lagring av samarbeidsmål for samarbeid $samarbeidId", it)
             MålFeil.`feil ved lagring av mål`
         }.flatMap { it }
 
