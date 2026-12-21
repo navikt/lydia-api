@@ -1,4 +1,4 @@
-val flywayVersion = "13.13.0"
+val flywayVersion = "13.14.0"
 val iaFellesVersion = "3.1.2"
 val ktorVersion = "3.6.2"
 val kotestVerstion = "6.2.7"
@@ -9,9 +9,9 @@ val opentelemetryLogbackMdcVersion = "2.34.0-alpha"
 
 plugins {
     // Apply the org.jetbrains.kotlin.jvm Plugin to add support for Kotlin.
-    kotlin("jvm") version "2.4.21"
+    kotlin("jvm") version "2.5.0"
     // Skru json-serialisering
-    kotlin("plugin.serialization") version "2.4.21"
+    kotlin("plugin.serialization") version "2.5.0"
     // Apply the application plugin to add support for building a CLI application in Java.
     id("application")
 }
@@ -64,7 +64,7 @@ dependencies {
     implementation("com.google.code.gson:gson:2.15.0")
 
     // Kafka
-    implementation("at.yawk.lz4:lz4-java:1.15.0")
+    implementation("at.yawk.lz4:lz4-java:1.16.0")
     implementation("org.apache.kafka:kafka-clients:4.4.0") {
         // "Fikser CVE-2025-12183 - lz4-java >1.8.1 har sårbar versjon (transitive dependency fra kafka-clients:4.1.0)"
         exclude("org.lz4", "lz4-java")
@@ -77,7 +77,7 @@ dependencies {
     implementation("io.arrow-kt:arrow-core:2.3.0.1")
 
     // Google-auth for Vertex AI (Application Default Credentials)
-    implementation("com.google.auth:google-auth-library-oauth2-http:1.58.0")
+    implementation("com.google.auth:google-auth-library-oauth2-http:1.60.0")
 
     // audit log
     implementation("com.papertrailapp:logback-syslog4j:1.0.0")
@@ -87,7 +87,7 @@ dependencies {
 
     implementation("org.jetbrains.kotlinx:kotlinx-datetime:0.8.0-0.6.x-compat")
 
-    implementation("com.nimbusds:nimbus-jose-jwt:10.11")
+    implementation("com.nimbusds:nimbus-jose-jwt:10.11.1")
 
     // TEST
     testImplementation("org.jetbrains.kotlin:kotlin-test")
@@ -106,7 +106,7 @@ dependencies {
     testImplementation("org.wiremock:wiremock-standalone:3.13.2")
 
     // Autentisering
-    testImplementation("no.nav.security:mock-oauth2-server:6.1.5")
+    testImplementation("no.nav.security:mock-oauth2-server:8.0.1")
 
     constraints {
         implementation("org.xerial.snappy:snappy-java") {
