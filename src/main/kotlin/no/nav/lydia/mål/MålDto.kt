@@ -26,12 +26,6 @@ enum class Sykefraværsmåltype {
 }
 
 @Serializable
-data class MålDto(
-    val sykefraværsmål: List<SykefraværsmålDto>,
-    val samarbeidsmål: List<SamarbeidsmålDto>,
-)
-
-@Serializable
 data class SykefraværsmålDto(
     val id: Int? = null,
     val type: Sykefraværsmåltype,
@@ -84,11 +78,6 @@ object MålFeil {
         feilmelding = "Kan bare endre mål for aktive samarbeid",
         httpStatusCode = HttpStatusCode.Conflict,
     )
-    // TODO: skal slette denne når vi fjerner felles GET endepunktet for mål
-    val `feil ved henting av mål` = Feil(
-        feilmelding = "Klarte ikke å hente målene for samarbeidet",
-        httpStatusCode = HttpStatusCode.InternalServerError,
-    )
     val `feil ved henting av sykefraværsmål` = Feil(
         feilmelding = "Klarte ikke å hente sykefraværsmålene",
         httpStatusCode = HttpStatusCode.InternalServerError,
@@ -102,14 +91,6 @@ object MålFeil {
         httpStatusCode = HttpStatusCode.InternalServerError,
     )
 }
-
-fun MålDto.valider(): Either<Feil, MålDto> =
-    either {
-        MålDto(
-            sykefraværsmål = validerSykefraværsmål(sykefraværsmål).bind(),
-            samarbeidsmål = validerSamarbeidsmål(samarbeidsmål).bind(),
-        )
-    }
 
 fun validerSykefraværsmål(sykefraværsmål: List<SykefraværsmålDto>): Either<Feil, List<SykefraværsmålDto>> =
     either {
