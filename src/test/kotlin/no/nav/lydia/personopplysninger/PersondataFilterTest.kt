@@ -82,6 +82,54 @@ class PersondataFilterTest {
     }
 
     @Test
+    fun `skal fjerne e-post med store bokstaver og underdomene`() {
+        PersondataFilter.filtrerUtPersonsensitiveData("OLA@NAV.NO") shouldBe ""
+        PersondataFilter.filtrerUtPersonsensitiveData("ola.nordmann@sub.nav.no") shouldBe ""
+        PersondataFilter.filtrerUtPersonsensitiveData("ola_nordmann@nav-it.no") shouldBe ""
+    }
+
+    @Test
+    fun `skal fjerne e-post med æøå i navnet`() {
+        PersondataFilter.filtrerUtPersonsensitiveData("Mail bjørn@nav.no") shouldBe "Mail "
+        PersondataFilter.filtrerUtPersonsensitiveData("åse@nav.no") shouldBe ""
+    }
+
+    @Test
+    fun `skal fjerne e-post med aksent rett før krøllalfa`() {
+        PersondataFilter.inneholderEpost("andré@nav.no") shouldBe true
+        PersondataFilter.filtrerUtPersonsensitiveData("andré@nav.no") shouldBe ""
+        PersondataFilter.filtrerUtPersonsensitiveData("josé.garcía@nav.no") shouldBe ""
+    }
+
+    @Test
+    fun `skal fjerne e-post med æøå i domenet`() {
+        PersondataFilter.filtrerUtPersonsensitiveData("ola@bjørnøya.no") shouldBe ""
+    }
+
+    @Test
+    fun `skal fjerne e-post med toppdomene lengre enn 6 tegn`() {
+        PersondataFilter.filtrerUtPersonsensitiveData("kari@firma.technology") shouldBe ""
+    }
+
+    @Test
+    fun `skal fjerne e-post med apostrof`() {
+        PersondataFilter.filtrerUtPersonsensitiveData("o'brien@nav.no") shouldBe ""
+    }
+
+    @Test
+    fun `skal la tegnsetting etter e-post stå`() {
+        PersondataFilter.filtrerUtPersonsensitiveData("Skriv til ola@nav.no.") shouldBe "Skriv til ."
+        PersondataFilter.filtrerUtPersonsensitiveData("<ola@nav.no>") shouldBe "<>"
+    }
+
+    @Test
+    fun `fanger ikke omskrevet e-post`() {
+        listOf("ola @ nav.no", "ola(at)nav.no", "ola at nav dot no").forEach {
+            PersondataFilter.filtrerUtPersonsensitiveData(it) shouldBe it
+        }
+    }
+
+    @Test
     fun `inneholderEpost gir riktig svar`() {
         PersondataFilter.inneholderEpost("test@nav.no") shouldBe true
 
