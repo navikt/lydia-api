@@ -61,8 +61,8 @@ import no.nav.lydia.integrasjoner.brreg.BrregAlleVirksomheterConsumer
 import no.nav.lydia.integrasjoner.brreg.BrregOppdateringConsumer
 import no.nav.lydia.integrasjoner.jobblytter.Jobblytter
 import no.nav.lydia.integrasjoner.journalpost.JournalpostService
-import no.nav.lydia.integrasjoner.kartlegging.MaskineltFullførKartleggingEtterFrist
 import no.nav.lydia.integrasjoner.kartlegging.KartleggingSvarConsumer
+import no.nav.lydia.integrasjoner.kartlegging.MaskineltFullførKartleggingEtterFrist
 import no.nav.lydia.integrasjoner.kartlegging.SpørreundersøkelseHendelseConsumer
 import no.nav.lydia.integrasjoner.kvittering.KvitteringConsumer
 import no.nav.lydia.integrasjoner.pdfgen.PiaPdfgenService
@@ -72,10 +72,6 @@ import no.nav.lydia.integrasjoner.salesforce.aktiviteter.SalesforceAktivitetServ
 import no.nav.lydia.integrasjoner.salesforce.http.SalesforceClient
 import no.nav.lydia.integrasjoner.ssb.NæringsDownloader
 import no.nav.lydia.integrasjoner.ssb.NæringsRepository
-import no.nav.lydia.ki.PersonvernKiService
-import no.nav.lydia.ki.gcp.AdcTokenProvider
-import no.nav.lydia.ki.gcp.GeminiKlient
-import no.nav.lydia.personopplysninger.Personopplysningssjekk
 import no.nav.lydia.kartlegging.FullførtBehovsvurderingProdusent
 import no.nav.lydia.kartlegging.SpørreundersøkelseBigqueryEksporterer
 import no.nav.lydia.kartlegging.SpørreundersøkelseBigqueryProdusent
@@ -84,7 +80,11 @@ import no.nav.lydia.kartlegging.SpørreundersøkelseOppdateringProdusent
 import no.nav.lydia.kartlegging.SpørreundersøkelseProdusent
 import no.nav.lydia.kartlegging.SpørreundersøkelseRepository
 import no.nav.lydia.kartlegging.SpørreundersøkelseService
+import no.nav.lydia.ki.PersonvernKiService
+import no.nav.lydia.ki.gcp.AdcTokenProvider
+import no.nav.lydia.ki.gcp.GeminiKlient
 import no.nav.lydia.mål.MålService
+import no.nav.lydia.personopplysninger.Personopplysningssjekk
 import no.nav.lydia.prioritering.StatistikkViewOppdaterer
 import no.nav.lydia.prioritering.sykefraværsstatistikk.SistePubliseringRepository
 import no.nav.lydia.prioritering.sykefraværsstatistikk.SistePubliseringService
@@ -330,6 +330,13 @@ fun startLydiaBackend() {
         tilstandVirksomhetRepository = tilstandVirksomhetRepository,
     )
 
+    val salesforceAktivitetService = SalesforceAktivitetService(
+        salesforceAktivitetRepository = SalesforceAktivitetRepository(dataSource = dataSource),
+        iaSakRepository = iaSakRepository,
+        samarbeidRepository = samarbeidRepository,
+        planRepository = planRepository,
+    )
+
     jobblytter(
         naisEnv = naisEnv,
         iaSakEksporterer = IASakEksporterer(
@@ -366,7 +373,8 @@ fun startLydiaBackend() {
         virksomhetService = virksomhetService,
         iaSakService = iaSakService,
         tilstandVirksomhetOppdaterer = tilstandVirksomhetOppdaterer,
-        maskineltFullførKartleggingEtterFrist = maskineltFullførKartleggingEtterFrist
+        maskineltFullførKartleggingEtterFrist = maskineltFullførKartleggingEtterFrist,
+        salesforceAktivitetService = salesforceAktivitetService,
     )
 
     listOf(
@@ -406,12 +414,7 @@ fun startLydiaBackend() {
     SalesforceAktivitetConsumer().apply {
         create(
             kafka = naisEnv.kafka,
-            salesforceAktivitetService = SalesforceAktivitetService(
-                salesforceAktivitetRepository = SalesforceAktivitetRepository(dataSource = dataSource),
-                iaSakRepository = iaSakRepository,
-                samarbeidRepository = samarbeidRepository,
-                planRepository = planRepository,
-            ),
+            salesforceAktivitetService = salesforceAktivitetService,
         )
         run()
     }.also { HelseMonitor.leggTilHelsesjekk(it) }
@@ -489,7 +492,8 @@ private fun jobblytter(
     virksomhetService: VirksomhetService,
     iaSakService: IASakService,
     tilstandVirksomhetOppdaterer: TilstandVirksomhetOppdaterer,
-    maskineltFullførKartleggingEtterFrist: MaskineltFullførKartleggingEtterFrist
+    maskineltFullførKartleggingEtterFrist: MaskineltFullførKartleggingEtterFrist,
+    salesforceAktivitetService: SalesforceAktivitetService,
 ) {
     Jobblytter.apply {
         create(
@@ -506,6 +510,7 @@ private fun jobblytter(
             iaSakService = iaSakService,
             tilstandVirksomhetOppdaterer = tilstandVirksomhetOppdaterer,
             maskineltFullførKartleggingEtterFrist = maskineltFullførKartleggingEtterFrist,
+            salesforceAktivitetService = salesforceAktivitetService,
         )
         run()
     }
